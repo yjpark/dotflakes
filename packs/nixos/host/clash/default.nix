@@ -174,7 +174,7 @@ in
             type: http
             port: ${toString ports.mirror}
             listen: 0.0.0.0
-            proxy: OKCloud
+            proxy: "日本 1 | Trojan | 专线混合"
 
         # Match GEOIP,CN against geoip.dat, installed from the store by
         # mihomo.service's ExecStartPre. Auto-update stays off so nothing is
