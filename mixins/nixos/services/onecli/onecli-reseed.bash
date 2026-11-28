@@ -25,6 +25,11 @@ SECRET_CONFIG=$(cat <<'EOF'
     "headerName": "Authorization",
     "valueFormat": "Bearer {value}"
   },
+  "DEEPSEEK_API_KEY": {
+    "hostPattern": "api.deepseek.com",
+    "headerName": "Authorization",
+    "valueFormat": "Bearer {value}"
+  },
   "GH_TOKEN_EDGER_DEV": {
     "hostPattern": "*.github.com",
     "pathPattern": "/repos/edger-dev/*",
@@ -139,23 +144,23 @@ done < "$SECRETS_FILE"
 
 info "Done seeding. Verify secrets at $BASE_URL"
 
-# OneCLI only injects secrets an agent holds a grant for (the per-agent
-# "selective" mode; the old "all" mode is retired). Grant every secret to the
-# default agent, whose token is what onecli-push-proxy-auth hands to containers.
-info "Granting all secrets to the default agent..."
+# OneCLI only injects secrets assigned to an agent (the per-agent "selective"
+# mode; the old "all" mode is retired). Assign every secret to the default
+# agent, whose token is what onecli-push-proxy-auth hands to containers.
+info "Assigning all secrets to the default agent..."
 AGENT_ID=$(curl -sf "$BASE_URL/api/agents" \
   -H "Authorization: Bearer $API_KEY" | jq -r '.[] | select(.isDefault) | .id')
 if [[ -z "$AGENT_ID" ]]; then
   error "Could not find the default agent"
   exit 1
 fi
-for secret_id in $(curl -sf "$BASE_URL/api/secrets" \
-    -H "Authorization: Bearer $API_KEY" | jq -r '.[].id'); do
-  curl -sf -X PUT "$BASE_URL/api/agents/$AGENT_ID/grants/secrets/$secret_id" \
-    -H "Authorization: Bearer $API_KEY" > /dev/null \
-    || warn "ERROR: Failed to grant secret $secret_id"
-done
-info "Granted secrets to default agent $AGENT_ID"
+SECRET_IDS=$(curl -sf "$BASE_URL/api/secrets" \
+  -H "Authorization: Bearer $API_KEY" | jq -c '[.[].id]')
+curl -sf -X PUT "$BASE_URL/api/agents/$AGENT_ID/secrets" \
+  -H "Authorization: Bearer $API_KEY" \
+  -H "Content-Type: application/json" \
+  -d "$(jq -n --argjson secretIds "$SECRET_IDS" '{secretIds: $secretIds}')" > /dev/null
+info "Assigned secrets to default agent $AGENT_ID"
 
 onecli-push-proxy-auth
 onecli-push-ca
