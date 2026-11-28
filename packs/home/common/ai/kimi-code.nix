@@ -9,6 +9,14 @@ let
   workspaceHome = "${config.home.homeDirectory}/.gemini/extensions/google-workspace";
   workspaceReadOnly = "docs.write:off,drive.write:off,calendar.write:off,chat.write:off,gmail.write:off";
   workspaceLibraryPath = lib.makeLibraryPath [ pkgs.libsecret pkgs.glib pkgs.stdenv.cc.cc.lib ];
+  brainstormingSkill = pkgs.runCommand "kimi-brainstorming-skill" { } ''
+    cp -r ${../programs/claude/external-skills/brainstorming-skill} $out
+    chmod -R u+w $out
+    substituteInPlace $out/SKILL.md \
+      --replace-fail 'write the validated design/ideas to an appropriate markdown file (e.g., `docs/plans/YYYY-MM-DD-<topic>-design.md`) and commit' 'record the validated design/ideas in the project planning system (beans in this repository) and commit' \
+      --replace-fail 'Document["Document the result — write validated design to docs/plans/YYYY-MM-DD-topic-design.md and commit"]' 'Document["Document the result — record validated design in the project planning system and commit"]' \
+      --replace-fail 'Notes for Claude Instances' 'Notes for Kimi Code Instances'
+  '';
   kudoMcp = lib.optionalAttrs (lib.attrByPath [ "services" "kudo-node" "enable" ] false config) {
     kudo = {
       command = "${config.home.profileDirectory}/bin/kudo-mcp";
@@ -36,6 +44,11 @@ in
       kimi-code.default
       google-workspace-auth
     ];
+
+    home.file.".kimi-code/skills/brainstorming-skill" = {
+      source = brainstormingSkill;
+      recursive = true;
+    };
 
     # Host monitoring, Cloudflare's hosted API, and read-only Google Workspace.
     home.file.".kimi-code/mcp.json".text = builtins.toJSON {
