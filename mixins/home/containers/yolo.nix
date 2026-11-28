@@ -1,7 +1,7 @@
 { flake, config, ... }:
 let
   mirror = "s3://kudo-contexts/contexts";
-  mirrorProxy = "http://10.100.0.1:21103";
+  mirrorProxy = "http://10.100.0.1:21102";
   r2Env = "-%h/.config/kudo/r2.env";
   hubEnv = "-%h/.config/kudo/hub.env";
 in

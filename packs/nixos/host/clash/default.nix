@@ -23,7 +23,6 @@ let
     mixed = 21100;
     socks = 21101;
     http = 21102;
-    mirror = 21103;
     controller = 21109;
   };
 
@@ -169,13 +168,6 @@ in
         allow-lan: true
         external-controller: 0.0.0.0:${toString ports.controller}
 
-        listeners:
-          - name: context-mirror-via-okcloud
-            type: http
-            port: ${toString ports.mirror}
-            listen: 0.0.0.0
-            proxy: "日本 1 | Trojan | 专线混合"
-
         # Match GEOIP,CN against geoip.dat, installed from the store by
         # mihomo.service's ExecStartPre. Auto-update stays off so nothing is
         # fetched at runtime; the data tracks nixpkgs instead.
@@ -208,10 +200,9 @@ in
 
     # Incus containers reach the host proxy at the bridge gateway
     # (10.100.0.1:21102) — see mixins/nixos/services/egress-proxy.nix. Only the
-    # HTTP proxy ports are opened to them, not the whole clash service.
+    # HTTP proxy port is opened to them, not the whole clash service.
     services.firewalld.zones.incus.ports = [
       { port = ports.http; protocol = "tcp"; }
-      { port = ports.mirror; protocol = "tcp"; }
     ];
   };
 }
