@@ -502,11 +502,11 @@
         "jig": "jig"
       },
       "locked": {
-        "lastModified": 1795833207,
-        "narHash": "sha256-5ow95HaF/GOQEB8pEOV8Gz+wIeQvkAve/OLSiTW0lq0=",
+        "lastModified": 1796014688,
+        "narHash": "sha256-3HQisxavXqaX/Fzq8V0a6CSS7Rh2nu2PHLOw/49hLoY=",
         "owner": "edger-dev",
         "repo": "hub",
-        "rev": "3388e7b81966aa7953becbe21b501587c425fb26",
+        "rev": "d1f65536c16a173daf95362c544258dd12824ff8",
         "type": "github"
       },
       "original": {
