@@ -5,7 +5,7 @@ status: completed
 type: feature
 priority: normal
 created_at: 2026-11-30T15:01:57Z
-updated_at: 2026-11-30T15:06:24Z
+updated_at: 2026-11-30T15:11:16Z
 ---
 
 Add claude-kimi in the container profile, mirroring claude-deepseek: Kimi Code subscription models via the Anthropic-compatible endpoint, k3.1-pro as Opus and kimi-for-coding (K2.8 Preview) as Sonnet, using the existing kimi CLI OAuth login.
@@ -45,3 +45,7 @@ Add claude-kimi in the container profile, mirroring claude-deepseek: Kimi Code s
 ## Activation
 
 Activated the built `yj@yolo` Home Manager generation in the yolo container. The profile exposes `claude-kimi` and `kimi-auth-token`; `claude-kimi --version` runs, the helper returns a token, and `~/.config/fish/config.fish` contains the `ck*` abbreviations. Live model calls remain blocked by the subscription quota (HTTP 429).
+
+## Follow-up
+
+Abbreviations were simplified in flakes-1zea: `ck` is now claude-deepseek, `cm` is claude-kimi, and `c` is plain claude. The model-specific abbreviations from this bean were removed.
