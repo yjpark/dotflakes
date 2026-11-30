@@ -30,6 +30,11 @@ SECRET_CONFIG=$(cat <<'EOF'
     "headerName": "Authorization",
     "valueFormat": "Bearer {value}"
   },
+  "KIMI_API_KEY": {
+    "hostPattern": "api.kimi.com",
+    "headerName": "Authorization",
+    "valueFormat": "Bearer {value}"
+  },
   "GH_TOKEN_EDGER_DEV": {
     "hostPattern": "*.github.com",
     "pathPattern": "/repos/edger-dev/*",

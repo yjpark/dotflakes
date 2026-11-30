@@ -3,33 +3,47 @@ set -euo pipefail
 
 # Claude Code against the Kimi Code subscription (Anthropic-compatible API).
 #
-# Authentication uses Claude Code's apiKeyHelper: kimi-auth-token prints a
-# fresh access token from the kimi CLI login in ~/.kimi-code and refreshes it
-# when needed. Passing the settings inline keeps the helper scoped to this
-# launcher, so plain `claude` and `claude-deepseek` are unaffected.
+# Authentication goes through OneCLI: this launcher drops kimi.com from its own
+# NO_PROXY, so its api.kimi.com traffic reaches the OneCLI proxy and the real
+# KIMI_API_KEY is injected in place of the placeholder token below. The
+# container-wide NO_PROXY keeps kimi.com direct, so the kimi CLI keeps its own
+# OAuth login. The override is scoped to this launcher, so plain `claude` and
+# `claude-deepseek` are unaffected.
 #
 # Kimi's base URL takes no /v1 suffix; the Anthropic SDK appends
 # /v1/messages itself.
 
-unset ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN ANTHROPIC_MODEL \
+unset ANTHROPIC_API_KEY ANTHROPIC_MODEL \
   ANTHROPIC_DEFAULT_OPUS_MODEL ANTHROPIC_DEFAULT_SONNET_MODEL \
   ANTHROPIC_DEFAULT_HAIKU_MODEL ANTHROPIC_DEFAULT_FABLE_MODEL
 
+# Login shells get this from /etc/profile.d/onecli-proxy.sh; source it here too
+# so non-login shells still have the authenticated proxy.
+if [[ -z "${HTTPS_PROXY:-}" && -r /etc/onecli-proxy-auth ]]; then
+  # shellcheck disable=SC1091
+  . /etc/onecli-proxy-auth
+  export HTTPS_PROXY HTTP_PROXY
+fi
+
+# Keep every other OneCLI bypass (Anthropic, etc.), but route kimi.com through
+# OneCLI so KIMI_API_KEY is injected. Fall back to the container-wide list
+# minus kimi if the shell inherited neither NO_PROXY nor no_proxy.
+_kimi_no_proxy=""
+IFS=',' read -r -a _kimi_entries <<< "${NO_PROXY:-${no_proxy:-localhost,127.0.0.1,::1,anthropic.com,.anthropic.com,claude.ai,.claude.ai,claude.com,.claude.com}}"
+for _entry in "${_kimi_entries[@]}"; do
+  case "$_entry" in
+    ""|kimi.com|.kimi.com) continue ;;
+  esac
+  _kimi_no_proxy="${_kimi_no_proxy:+${_kimi_no_proxy},}$_entry"
+done
+export NO_PROXY="$_kimi_no_proxy" no_proxy="$_kimi_no_proxy"
+
 export ANTHROPIC_BASE_URL="https://api.kimi.com/coding/"
+export ANTHROPIC_AUTH_TOKEN="onecli-managed"
 export ANTHROPIC_MODEL="opusplan"
 export ANTHROPIC_DEFAULT_OPUS_MODEL="k3.1-pro"
 export ANTHROPIC_DEFAULT_FABLE_MODEL="k3.1-pro"
 export ANTHROPIC_DEFAULT_SONNET_MODEL="kimi-for-coding"
 export ANTHROPIC_DEFAULT_HAIKU_MODEL="kimi-for-coding"
 
-# Access tokens live 15 minutes. Claude Code caches apiKeyHelper output; four
-# minutes keeps it well ahead of expiry in long sessions.
-export CLAUDE_CODE_API_KEY_HELPER_TTL_MS=240000
-
-if ! helper="$(command -v kimi-auth-token)"; then
-  echo "claude-kimi: kimi-auth-token not found in PATH" >&2
-  exit 1
-fi
-
-settings="$(jq -cn --arg helper "$helper" '{apiKeyHelper: $helper}')"
-exec claude --settings "$settings" "$@"
+exec claude "$@"
