@@ -71,7 +71,9 @@ sudo "$SYSTEM_PATH/bin/switch-to-configuration" switch
 [tasks.update-hub]
 description = "Update hub.yjpark.org"
 depends = ["vcs-status"]
-run = "nixos-rebuild switch --flake .#hub.yjpark.org --target-host root@hub.yjpark.org"
+run = """
+NIX_SSHOPTS="-o IdentitiesOnly=yes -o IdentityFile=$HOME/.ssh/hub-deploy-ed25519" nixos-rebuild switch --flake .#hub.yjpark.org --target-host root@hub.yjpark.org
+"""
 
 [tasks.restart-onecli]
 description = "Restart OneCLI inside its incus container and reseed"

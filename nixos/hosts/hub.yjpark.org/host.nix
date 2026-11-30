@@ -86,7 +86,9 @@ in
     openssh.authorizedKeys.keys = authorizedKeys;
   };
 
-  users.users.root.openssh.authorizedKeys.keys = authorizedKeys;
+  users.users.root.openssh.authorizedKeys.keys = authorizedKeys ++ [
+    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILuNmOiYOvLODHzHXC7jzzoZ21IMos9svQD+ibTyZ1ab edger-hub-deploy"
+  ];
 
   security.sudo.wheelNeedsPassword = false;
 
