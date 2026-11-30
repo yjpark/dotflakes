@@ -5,7 +5,7 @@ status: completed
 type: feature
 priority: normal
 created_at: 2026-11-30T15:01:57Z
-updated_at: 2026-11-30T15:06:03Z
+updated_at: 2026-11-30T15:06:24Z
 ---
 
 Add claude-kimi in the container profile, mirroring claude-deepseek: Kimi Code subscription models via the Anthropic-compatible endpoint, k3.1-pro as Opus and kimi-for-coding (K2.8 Preview) as Sonnet, using the existing kimi CLI OAuth login.
@@ -41,3 +41,7 @@ Add claude-kimi in the container profile, mirroring claude-deepseek: Kimi Code s
 - Helper returned the stored token; against a mock OAuth endpoint it refreshed, wrote the rotated pair (mode 600), waited for and released the shared lock.
 - Mock Anthropic round trip with the built helper returned `ok`, proving the apiKeyHelper path.
 - Live Kimi endpoint accepted the OAuth token (Bearer and x-api-key) but replied HTTP 429: the subscription monthly usage quota is exhausted. No live completion could be verified until the quota resets or extra usage is purchased.
+
+## Activation
+
+Activated the built `yj@yolo` Home Manager generation in the yolo container. The profile exposes `claude-kimi` and `kimi-auth-token`; `claude-kimi --version` runs, the helper returns a token, and `~/.config/fish/config.fish` contains the `ck*` abbreviations. Live model calls remain blocked by the subscription quota (HTTP 429).
