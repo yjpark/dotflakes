@@ -502,11 +502,11 @@
         "jig": "jig"
       },
       "locked": {
-        "lastModified": 1796018388,
-        "narHash": "sha256-a9N3Ky1br4e/q0bTe+yCpqR0PBJYqOHqKIIjMuzxj4k=",
+        "lastModified": 1796021891,
+        "narHash": "sha256-XaG3QtCOXZjoblKSRZJdTbL24vUv8EQ72/HGn3iaiLQ=",
         "owner": "edger-dev",
         "repo": "hub",
-        "rev": "7816705647cc7c550d2114f89f150829d7d9327f",
+        "rev": "707c51fc3990bcf14b7761106894c1856dfd92fe",
         "type": "github"
       },
       "original": {
@@ -676,11 +676,11 @@
         "nixpkgs-dioxus074": "nixpkgs-dioxus074"
       },
       "locked": {
-        "lastModified": 1795876330,
-        "narHash": "sha256-ec2qinvck5jpP2J5qBft/TVNklukvylQpaTnnvLQlbQ=",
+        "lastModified": 1796022509,
+        "narHash": "sha256-h/3mn1+3JaHlE2tnA++IFuhtbgPBTuBjfYNCWeEt9Pg=",
         "owner": "edger-dev",
         "repo": "kudo",
-        "rev": "faa82acd33be730209a392a0ddb4ed9f8cad529c",
+        "rev": "e91655d2f657153720df9bcedbc563005ee0bbbb",
         "type": "github"
       },
       "original": {
