@@ -224,7 +224,9 @@ def mode_stop(data):
                 st.pop("ping_ts", None)
                 save(sid, st)
             return 0  # let the cache go cold; a rewrite under WARN is cheaper than pinging on
-        if idle >= IDLE:
+        # Only a tracked session at or above WARN wraps up; below WARN the pings run to PING_MAX_IDLE
+        # and then the cache is let go (before this gate, every session above PING_TOKENS wrapped at IDLE).
+        if big and idle >= IDLE:
             st["wrapped"] = True
             st["wrap_ctx"] = ctx
             save(sid, st)
