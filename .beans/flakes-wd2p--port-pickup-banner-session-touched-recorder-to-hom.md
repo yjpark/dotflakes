@@ -1,17 +1,18 @@
 ---
 # flakes-wd2p
 title: Port pickup banner + session-touched recorder to home dotflakes
-status: todo
+status: completed
 type: feature
+priority: normal
 created_at: 2026-12-01T10:50:17Z
-updated_at: 2026-12-01T10:50:17Z
+updated_at: 2026-12-01T11:00:05Z
 ---
 
 ## State
-_as of 2026-12-01 · from office-personal message_
-state:       active — planning
+_as of 2026-12-01 18:59 CST_
+state:       done — ported, tested, activated on yj@yolo
 where:       Porting plan below; sources (session-touched.py, pickup-list.py, case-context.py) were not attached to the message.
-next_action: request the three scripts from office-personal, then port by diff (do not rewrite)
+next_action: none — kinora banner listing is a separate follow-up
 established: 
   - ctx-guard.py and case/pickup/wrapup skills are already in step between home and work side (276bfcd, 11b8b64).
   - Home scripts dir is autowired .py: packs/home/common/programs/claude/scripts/ → ~/.claude/scripts/.
@@ -62,9 +63,19 @@ A case is a plans kino: the touch rule is a write to that kino's file; closing s
 - Update skills/pickup/SKILL.md to call the lister where installed instead of reading every State.
 
 ## Tasks
-- [ ] Request the three scripts from office-personal
-- [ ] Port scripts (global paths, repo-root + tracker detection, TZ, slack)
-- [ ] Wire SessionStart + SessionEnd hooks and .gitignore
-- [ ] Test recorder and banner; backfill one week
-- [ ] Update pickup skill to use the lister
-- [ ] Activate and verify in a fresh session
+- [x] Request the three scripts from office-personal
+- [x] Port scripts (global paths, repo-root + tracker detection, TZ, slack)
+- [x] Wire SessionStart + SessionEnd hooks and .gitignore
+- [x] Test recorder and banner; backfill one week
+- [x] Update pickup skill to use the lister
+- [x] Activate and verify in a fresh session
+
+## Summary of Changes
+
+Ported the work-side bundle verbatim where possible. pickup-list.py, session-touched.py and case-context.py are now global in packs/home/common/programs/claude/scripts/ (autowired to ~/.claude/scripts/); each resolves the repo root from the hook cwd (nearest .beans.yml or .kinora/config.styx) instead of from its own path. Hooks: SessionStart startup|clear runs pickup-list.py --banner, SessionEnd runs session-touched.py, and UserPromptSubmit also runs case-context.py (the script is a UserPromptSubmit hook on the work side). .claude/state/ added to .gitignore; pickup skill now calls the lister where installed.
+
+Adaptations: bean id regex uses prefix/id_length from .beans.yml; the bean edit path regex accepts `/.beans/` as well as `/beans/`; checks.py is read from <repo>/.claude/scripts/checks.py; --banner stays silent outside tracker repos and on kinora-only repos.
+
+Tested: synthetic transcript (Edit on a bean file, beans update, git commit, a mention-only) recorded exactly the three real ids; banner showed completed beans dropped and real ones listed; state stamps, TZ conversion and the non-tracker silence checked. Backfilled 14 transcripts from the last week (3 log lines, surfaced flakes-sra3 no State and flakes-5m3k free-form State). Activated on yj@yolo; live banner returns the expected JSON.
+
+Known gap: the banner/listing is beans-only; kinora repos record touches but show no banner yet (follow-up bean). Work done only in another repo stays invisible, as noted.

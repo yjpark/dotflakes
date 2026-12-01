@@ -13,7 +13,10 @@ on (a faster lister, its checks) and wins where the two differ.
 
 ## `/pickup` (no argument)
 
-**beans:** read the `## State` blocks of the open beans (`beans list`, then each candidate's State) and
+**beans:** where `pickup-list.py` is installed (home dotflakes puts it in `~/.claude/scripts/`), run
+`pickup-list.py` — `--waiting` / `--shelved` for those lists — and print its output; it also names the cases a
+session changed but did not hand off (its SessionStart banner shows the same). Otherwise read the `## State`
+blocks of the open beans (`beans list`, then each candidate's State) and
 keep those whose `state:` is parked or active. Print it in your reply (the terminal collapses tool output), newest first, one case per block with the
 id and title on the first line and `state:` and `next:` each on their own line, then ask which one to pick up.
 Do not read any bean body yet. If the list is empty, say so; do not go looking in other places.

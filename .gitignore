@@ -7,6 +7,8 @@ result-*
 .envrc.local
 private/
 .serena/
+# session-touched.py log (pickup banner's "not handed off")
+.claude/state/
 patches/
 clarified/
 organized/
