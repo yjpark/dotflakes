@@ -41,9 +41,16 @@ export NO_PROXY="$_kimi_no_proxy" no_proxy="$_kimi_no_proxy"
 export ANTHROPIC_BASE_URL="https://api.kimi.com/coding/"
 export ANTHROPIC_AUTH_TOKEN="onecli-managed"
 export ANTHROPIC_MODEL="opusplan"
-export ANTHROPIC_DEFAULT_OPUS_MODEL="k3.1-pro"
-export ANTHROPIC_DEFAULT_FABLE_MODEL="k3.1-pro"
-export ANTHROPIC_DEFAULT_SONNET_MODEL="kimi-for-coding"
+# Pro+/Allegretto+ plans get the full 1M window; the [1m] suffix declares it, so
+# Claude Code no longer reports the model as unrecognized and uses 1M instead of
+# assuming it. The small/fast (haiku) class stays plain.
+export ANTHROPIC_DEFAULT_OPUS_MODEL="k3.1-pro[1m]"
+export ANTHROPIC_DEFAULT_FABLE_MODEL="k3.1-pro[1m]"
+export ANTHROPIC_DEFAULT_SONNET_MODEL="kimi-for-coding[1m]"
 export ANTHROPIC_DEFAULT_HAIKU_MODEL="kimi-for-coding"
+# Kimi's 1M config: both context vars must match the chosen window, or sessions
+# compact too early / overflow the request cap.
+export CLAUDE_CODE_MAX_CONTEXT_TOKENS=1048576
+export CLAUDE_CODE_AUTO_COMPACT_WINDOW=1048576
 
 exec claude "$@"
