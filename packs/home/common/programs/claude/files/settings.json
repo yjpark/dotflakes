@@ -44,18 +44,6 @@
           }
         ]
       }
-    ],
-    "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python3 \"$HOME/.claude/scripts/ctx-guard.py\" stop",
-            "timeout": 1000,
-            "asyncRewake": true
-          }
-        ]
-      }
     ]
   },
   "enabledPlugins": {
