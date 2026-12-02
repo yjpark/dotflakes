@@ -1,0 +1,100 @@
+{
+  "$schema": "https://agy-powerline.com/schema/v1.json",
+  "theme": "custom",
+  "customTheme": {
+    "name": "ccline",
+    "base": "dark-neon",
+    "colors": {
+      "model": "#29c5e6",
+      "fiveHour": "#23d18b",
+      "weekly": "#29c5e6",
+      "thirdParty": "#ce9178",
+      "context": "#d670d6",
+      "git": "#5c9cff",
+      "gitDirty": "#f36767",
+      "meta": "#cccccc",
+      "caution": "#e5c07b",
+      "warn": "#f36767"
+    }
+  },
+  "emojis": true,
+  "ascii": false,
+  "color": "auto",
+  "layout": "lines",
+  "language": "en",
+  "pacing": true,
+  "minimalist": false,
+  "rowGap": false,
+  "alignment": "left",
+  "overflow": "fit",
+  "log": true,
+  "resetFormat": "countdown",
+  "quotaMode": "remaining",
+  "zeroFiveHourWhenWeeklyEmpty": false,
+  "clock": {
+    "hour12": null,
+    "timeZone": "",
+    "locale": ""
+  },
+  "thresholds": {
+    "quotaWarn": 30,
+    "quotaCrit": 10,
+    "contextWarn": 70,
+    "contextCrit": 90,
+    "blink": false
+  },
+  "powerline": {
+    "enabled": true,
+    "separators": [
+      "E0B4"
+    ],
+    "separatorInvert": [
+      false
+    ],
+    "startCaps": [
+      "E0B6"
+    ],
+    "endCaps": [
+      "E0B4"
+    ]
+  },
+  "widgets": [
+    {
+      "id": "model",
+      "short": true,
+      "icon": ""
+    },
+    {
+      "id": "project",
+      "label": "",
+      "icon": "󰉋",
+      "color": "#23d18b"
+    },
+    {
+      "id": "git",
+      "icon": "󰊢"
+    },
+    {
+      "id": "contextPct",
+      "label": "",
+      "icon": "",
+      "textColor": "#d670d6"
+    },
+    {
+      "id": "contextTokens",
+      "raw": true
+    },
+    {
+      "id": "cacheHit",
+      "label": "",
+      "icon": "",
+      "color": "#4b97ec",
+      "textColor": "#4b97ec"
+    },
+    {
+      "id": "quota",
+      "label": "",
+      "icon": "󰪞"
+    }
+  ]
+}

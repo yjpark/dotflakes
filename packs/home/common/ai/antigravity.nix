@@ -53,16 +53,20 @@ in
     };
   };
 
+  home.file.".agy-powerline/statusline.config.json" = {
+    force = true;
+    source = ./agy-powerline.config.json;
+  };
+
   # Install/update the bundled statusline.js into ~/.agy-powerline and wire
   # statusLine into ~/.gemini/antigravity-cli/settings.json without clobbering
-  # runtime-managed fields (model, trustedWorkspaces) or user statusline config.
-  home.activation.agyPowerline = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+  # runtime-managed fields (model, trustedWorkspaces).
+  home.activation.agyPowerline = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
     export PATH="${lib.makeBinPath [ pkgs.coreutils pkgs.jq ]}:$PATH"
     _install_dir="${config.home.homeDirectory}/.agy-powerline"
     _settings="${config.home.homeDirectory}/.gemini/antigravity-cli/settings.json"
     _meta="$_install_dir/install.json"
     _script="$_install_dir/statusline.js"
-    _config="$_install_dir/statusline.config.json"
     _node="$(readlink -f "${pkgs.nodejs_25}/bin/node")"
     _version="${agy-powerline.version}"
 
@@ -78,11 +82,7 @@ in
     fi
 
     if [ "$_needs_init" -eq 1 ]; then
-      if [ ! -f "$_config" ]; then
-        run ${agy-powerline}/bin/agy-powerline init --yes --theme dark-nord
-      else
-        run ${agy-powerline}/bin/agy-powerline init --yes
-      fi
+      run ${agy-powerline}/bin/agy-powerline init --yes
     fi
   '';
 }
