@@ -38,7 +38,7 @@ added one since you last looked, and `state:` must name all of them.
 ## Trackers: beans or kinora
 
 Detect first: `.beans.yml` → beans; `.kinora/config.styx` (and `kinora` on PATH) → kinora. If both, the
-repo's CLAUDE.md names the canonical one. Then use the matching column (model: `start-night-shift`).
+repo's CLAUDE.md names the canonical one. Then use the matching column.
 
 | | beans | kinora |
 |---|---|---|

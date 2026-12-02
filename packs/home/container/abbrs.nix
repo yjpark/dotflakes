@@ -5,5 +5,6 @@
     cm = "claude-kimi --dangerously-skip-permissions";
     x = "codex --dangerously-bypass-approvals-and-sandbox";
     k = "kimi --yolo";
+    agy = "agy --dangerously-skip-permissions";
   };
 }

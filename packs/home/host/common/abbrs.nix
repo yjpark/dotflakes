@@ -7,6 +7,7 @@
     cn = "claude --allow-dangerously-skip-permissions --model opusplan";
     x = "codex";
     k = "kimi --auto";
+    agy = "agy --mode=auto";
   };
 }
 

@@ -34,9 +34,24 @@ let
       mainProgram = "agy-powerline";
     };
   });
+
+  kudoMcp = lib.optionalAttrs (lib.attrByPath [ "services" "kudo-node" "enable" ] false config) {
+    kudo = {
+      command = "${config.home.profileDirectory}/bin/kudo-mcp";
+      args = [ ];
+      env.KUDO_AGENT_HARNESS = "agy";
+    };
+  };
 in
 {
   home.packages = [ agy-powerline ];
+
+  home.file.".gemini/config/mcp_config.json" = {
+    force = true;
+    text = builtins.toJSON {
+      mcpServers = kudoMcp;
+    };
+  };
 
   # Install/update the bundled statusline.js into ~/.agy-powerline and wire
   # statusLine into ~/.gemini/antigravity-cli/settings.json without clobbering
