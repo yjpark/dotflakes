@@ -1,11 +1,11 @@
 ---
 # flakes-xv5g
 title: Reach pc ingress services without ZeroTier
-status: draft
+status: todo
 type: feature
 priority: low
 created_at: 2026-10-22T15:54:41Z
-updated_at: 2026-10-22T15:54:41Z
+updated_at: 2026-12-01T09:27:25Z
 ---
 
 hub_pc.yjpark.org works off ZeroTier, but the links on the hub page (`<svc>.pc.yjpark.org`, `<c>-<port>.pc.yjpark.org`) resolve to pc's ZeroTier IP 172.22.1.9 (the `*.pc.yjpark.org` A record isn't proxied), so they don't load from outside.
@@ -21,3 +21,8 @@ hub_pc.yjpark.org works off ZeroTier, but the links on the hub page (`<svc>.pc.y
 3. **Path-based through the hub** (`hub_pc.yjpark.org/s/<name>/`): no DNS or certificates to set up, but breaks apps that expect to sit at the root path (this was dropped before in flakes-i4ol).
 
 Leaning toward 1. Open question: is `*.yjpark.org` already used by anything else?
+
+
+## Design settled (2026-12-01)
+
+Option 1 chosen: keep ZeroTier and the private `*.pc`/`*.edger` names; add one-level public aliases (`pc-<name>.yjpark.org`, `edger-<name>.yjpark.org`) through the VPS, preserving the public Host. Implementation is tracked in flakes-bji0.
