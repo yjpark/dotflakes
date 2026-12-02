@@ -1,0 +1,73 @@
+{ config
+, lib
+, pkgs
+, ...
+}:
+let
+  agy-powerline = pkgs.stdenvNoCC.mkDerivation (finalAttrs: {
+    pname = "agy-powerline";
+    version = "2.1.0";
+
+    src = pkgs.fetchFromGitHub {
+      owner = "wassim-azi";
+      repo = "agy-powerline";
+      tag = "v${finalAttrs.version}";
+      hash = "sha256-n8krm6Pw6cgEILhnOhyHMFX/kNIisuTHQAebI1hjVcI=";
+    };
+
+    nativeBuildInputs = [ pkgs.makeWrapper ];
+    dontBuild = true;
+
+    installPhase = ''
+      runHook preInstall
+      mkdir -p $out/lib/agy-powerline $out/bin
+      cp -r src package.json LICENSE $out/lib/agy-powerline/
+      makeWrapper ${pkgs.nodejs_25}/bin/node $out/bin/agy-powerline \
+        --add-flags "$out/lib/agy-powerline/src/index.js"
+      runHook postInstall
+    '';
+
+    meta = {
+      description = "Statusline for Google Antigravity CLI (agy)";
+      homepage = "https://github.com/wassim-azi/agy-powerline";
+      license = lib.licenses.mit;
+      mainProgram = "agy-powerline";
+    };
+  });
+in
+{
+  home.packages = [ agy-powerline ];
+
+  # Install/update the bundled statusline.js into ~/.agy-powerline and wire
+  # statusLine into ~/.gemini/antigravity-cli/settings.json without clobbering
+  # runtime-managed fields (model, trustedWorkspaces) or user statusline config.
+  home.activation.agyPowerline = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    export PATH="${lib.makeBinPath [ pkgs.coreutils pkgs.jq ]}:$PATH"
+    _install_dir="${config.home.homeDirectory}/.agy-powerline"
+    _settings="${config.home.homeDirectory}/.gemini/antigravity-cli/settings.json"
+    _meta="$_install_dir/install.json"
+    _script="$_install_dir/statusline.js"
+    _config="$_install_dir/statusline.config.json"
+    _node="$(readlink -f "${pkgs.nodejs_25}/bin/node")"
+    _version="${agy-powerline.version}"
+
+    _needs_init=0
+    if [ ! -f "$_script" ] || [ ! -f "$_meta" ] || [ ! -f "$_settings" ]; then
+      _needs_init=1
+    elif ! jq -e --arg v "$_version" --arg n "$_node" \
+      '.version == $v and .node == $n' "$_meta" >/dev/null 2>&1; then
+      _needs_init=1
+    elif ! jq -e --arg s "$_script" \
+      '(.statusLine.command // "") | contains($s)' "$_settings" >/dev/null 2>&1; then
+      _needs_init=1
+    fi
+
+    if [ "$_needs_init" -eq 1 ]; then
+      if [ ! -f "$_config" ]; then
+        run ${agy-powerline}/bin/agy-powerline init --yes --theme dark-nord
+      else
+        run ${agy-powerline}/bin/agy-powerline init --yes
+      fi
+    fi
+  '';
+}
