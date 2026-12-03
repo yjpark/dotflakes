@@ -1,4 +1,5 @@
 { config
+, flake
 , lib
 , pkgs
 , ...
@@ -42,20 +43,44 @@ let
       env.KUDO_AGENT_HARNESS = "agy";
     };
   };
+
+  # kudo's harness-neutral skills (puppet mode), linked into agy's global
+  # skills root. Same list as the Claude Code install; filtered by existence
+  # so an older kudo pin still evaluates.
+  kudoSkills = builtins.filter
+    (name: builtins.pathExists (flake.inputs.kudo + "/.claude/skills/${name}"))
+    [
+      "kudo-session-list"
+      "kudo-puppet-enter"
+      "kudo-puppet-exit"
+      "kudo-puppet-drive"
+      "kudo-puppet-release"
+    ];
 in
 {
   home.packages = [ agy-powerline ];
 
-  home.file.".gemini/config/mcp_config.json" = {
-    force = true;
-    text = builtins.toJSON {
-      mcpServers = kudoMcp;
+  home.file = builtins.listToAttrs
+    (map
+      (name: {
+        name = ".gemini/config/skills/${name}";
+        value = {
+          source = flake.inputs.kudo + "/.claude/skills/${name}";
+          recursive = true;
+        };
+      })
+      kudoSkills) // {
+    ".gemini/config/mcp_config.json" = {
+      force = true;
+      text = builtins.toJSON {
+        mcpServers = kudoMcp;
+      };
     };
-  };
 
-  home.file.".agy-powerline/statusline.config.json" = {
-    force = true;
-    source = ./agy-powerline.config.json;
+    ".agy-powerline/statusline.config.json" = {
+      force = true;
+      source = ./agy-powerline.config.json;
+    };
   };
 
   # Install/update the bundled statusline.js into ~/.agy-powerline and wire
