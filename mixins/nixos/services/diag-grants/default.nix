@@ -38,6 +38,17 @@ let
     name:
     lib.findFirst (s: s.name == name) (throw "script ${name} not found in ./.") scripts;
 
+  # sshd's auth_secure_path rejects AuthorizedKeysCommand paths containing
+  # any group-writable directory — and current NixOS daemon hosts mount
+  # /nix/store as 1775 root:nixbld. Stage real copies (not symlinks, which
+  # stat() follows into /nix/store) into root-owned 0755 /run/diag-grants
+  # before sshd starts.
+  akcDir = "/run/diag-grants";
+  stageAkc = name: ''
+    install -m 0755 -o root -g root ${scriptExe name}/bin/${name} ${akcDir}/.${name}
+    mv ${akcDir}/.${name} ${akcDir}/${name}
+  '';
+
   hasYoloDiagKey = builtins.pathExists (
     self + "/nixos/hosts/${config.networking.hostName}/secrets/yolo-diag.key"
   );
@@ -46,6 +57,12 @@ in
   environment.systemPackages = scripts ++ [ pkgs.jq ];
 
   systemd.tmpfiles.rules = [ "d /run/diag-grants.d 0755 root root -" ];
+
+  systemd.services.sshd.preStart = ''
+    install -d -m 0755 -o root -g root ${akcDir}
+    ${stageAkc "yjpark-grants-akc"}
+    ${stageAkc "grants-ro-accept-akc"}
+  '';
 
   # Unprivileged user the AuthorizedKeysCommand entries run as. Commands only
   # read world-readable grant files; no shell, no home.
@@ -74,7 +91,7 @@ in
   # command, no forwarding) applies to all sources.
   services.openssh.extraConfig = ''
     Match User grants-ro Address 100.127.0.0/16
-      AuthorizedKeysCommand ${scriptExe "grants-ro-accept-akc"}/bin/grants-ro-accept-akc
+      AuthorizedKeysCommand ${akcDir}/grants-ro-accept-akc
       AuthorizedKeysCommandUser grants-akc
 
     Match User grants-ro
@@ -85,7 +102,7 @@ in
       PermitTunnel no
 
     Match User yjpark
-      AuthorizedKeysCommand ${scriptExe "yjpark-grants-akc"}/bin/yjpark-grants-akc
+      AuthorizedKeysCommand ${akcDir}/yjpark-grants-akc
       AuthorizedKeysCommandUser grants-akc
   '';
 
