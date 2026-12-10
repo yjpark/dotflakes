@@ -27,7 +27,7 @@ read-next:   ## Design (approved) below
 YJ runs diag-ssh ON the host (edger/pc). The container never sees YJ's real SSH keys; it receives only a short-lived ephemeral keypair and a pinned SSH config entry pointing at a bridge-local TCP proxy on edger.
 
 ### Operator UX (host-only)
-- sudo diag-ssh allow <user>@<ip>[:port] [duration]   (default 1h, same duration syntax as diag-grant)
+- sudo diag-ssh <user>@<ip>[:port] [duration]   (default 1h, same duration syntax as diag-grant; 'allow' verb optional)
 - diag-ssh list
 - sudo diag-ssh revoke <user>@<ip>
 

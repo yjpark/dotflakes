@@ -5,7 +5,7 @@
 # headscale or per-host flake changes. See default.nix and bean flakes-huje.
 #
 # YJ runs this ON the host:
-#   sudo diag-ssh allow <user>@<ip>[:port] [duration]   (default 1h)
+#   sudo diag-ssh <user>@<ip>[:port] [duration]   (default 1h; 'allow' optional)
 #   diag-ssh list
 #   sudo diag-ssh revoke <user>@<ip>
 #
@@ -265,12 +265,12 @@ cmd_list() {
 
 [ "${DIAG_SSH_LIB_ONLY:-0}" = "1" ] && return 0
 
-[ $# -ge 1 ] || die "usage: diag-ssh allow|list|revoke ..."
+[ $# -ge 1 ] || die "usage: diag-ssh [<user>@<ip>[:port] [duration]] | list | revoke ..."
 cmd=$1; shift
 case $cmd in
-  allow)  cmd_allow "$@" ;;
+  allow)  cmd_allow "$@" ;;  # optional explicit verb
   list)   cmd_list ;;
   revoke) cmd_revoke "$@" ;;
   expire) [ $# -eq 1 ] || die "usage: diag-ssh expire <port>"; cmd_expire "$1" ;;
-  *)      die "usage: diag-ssh allow|list|revoke ..." ;;
+  *)      cmd_allow "$cmd" "$@" ;;
 esac
