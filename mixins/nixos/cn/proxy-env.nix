@@ -7,7 +7,7 @@
 # fetch directly, and when it isn't, the operator needs to point the daemon at
 # whatever works right now — a rebuild is the wrong tool for that. Manage it
 # imperatively with sync-/show-/reset-proxy_nix-daemon
-# (packs/home/host/common/scripts/nix/proxy), which write a /run drop-in that
+# (packs/home/host/common/scripts/nix/), which write a /run drop-in that
 # outranks /etc and evaporates on reboot, returning the daemon to direct.
 #
 # This lives under cn/ rather than lan/<site> or alongside the clash service
