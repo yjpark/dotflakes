@@ -2,10 +2,13 @@
 # Proxy environment for the daemons that fetch from the internet on their own
 # behalf, rather than through a user's shell.
 #
-# Replaces imperative sync-/reset-/show-proxy_* scripts, which wrote
-# /run/systemd/system/<svc>.service.d/override.conf from whatever happened to be
-# set in the invoking shell and then restarted the service. Living under /run,
-# they evaporated on every reboot.
+# nix-daemon deliberately gets NO declarative proxy here (it had one from
+# 2026-10 to 2026-12): when the local proxy backend is healthy the daemon can
+# fetch directly, and when it isn't, the operator needs to point the daemon at
+# whatever works right now — a rebuild is the wrong tool for that. Manage it
+# imperatively with sync-/show-/reset-proxy_nix-daemon
+# (packs/home/host/common/scripts/nix/proxy), which write a /run drop-in that
+# outranks /etc and evaporates on reboot, returning the daemon to direct.
 #
 # This lives under cn/ rather than lan/<site> or alongside the clash service
 # because it belongs to "this host is behind the CN firewall", which is
@@ -51,16 +54,9 @@ let
   };
 in
 {
-  # nix-daemon performs all substituter and fixed-output fetching. A user's
-  # shell proxy never reaches it, which is why `mise run _switch-host` only
-  # ever proxied flake-input fetches — those happen in the client. The daemon
-  # reads this env at start but only uses it at fetch time, so it needs no
-  # ordering against mihomo.
-  systemd.services.nix-daemon.environment = env;
-
-  # The ingress Caddy (mixins/nixos/services/incus-ingress) obtains its wildcard
-  # certificate from Let's Encrypt, which times out direct from CN. Its
-  # reverse-proxy upstreams (loopback, the incus bridge) are all in no_proxy,
-  # which Caddy's transport honours like any Go HTTP client.
+  # Caddy stays declarative: its upstream fetches (Let's Encrypt) are
+  # unattended and can't run a manual step, and direct from CN they time out.
+  # Its reverse-proxy upstreams (loopback, the incus bridge) are all in
+  # no_proxy, which Caddy's transport honours like any Go HTTP client.
   systemd.services.caddy.environment = lib.mkIf config.services.caddy.enable env;
 }
