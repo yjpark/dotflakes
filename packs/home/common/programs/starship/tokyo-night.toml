@@ -1,7 +1,7 @@
 right_format = "$cmd_duration ${env_var}${custom.shadowenv}"
 format = """
 [░▒▓](#a3aed2)\
-[  ](bg:#a3aed2 fg:#090c0c)\
+$os\
 $hostname\
 ${custom.incus}\
 [](bg:#769ff0 fg:#a3aed2)\
@@ -19,6 +19,11 @@ $time\
 [](fg:#1d2230)\
 \n$character"""
 
+[os]
+disabled = false
+style = "bg:#a3aed2 fg:#090c0c"
+format = "[ $symbol ]($style)"
+
 [hostname]
 # Always show — hosts AND containers are mixed heavily now, and shells inside
 # containers are local shells too.
@@ -29,10 +34,13 @@ format = "[$hostname ]($style)"
 [custom.incus]
 # No native starship/incus module; systemd-detect-virt reports incus
 # containers (the agent mounts /dev/incus), so label those explicitly.
+# The host stamps /etc/incus-hostname when pushing agent identity;
+# without the stamp (host not switched yet) it degrades to ?.
 when = "test -d /dev/incus"
+command = "cat /etc/incus-hostname 2>/dev/null || printf '?'"
 symbol = "⬢"
 style = "fg:#090c0c bg:#a3aed2"
-format = "[ $symbol incus ]($style)"
+format = "[ $symbol $output ]($style)"
 
 [directory]
 style = "fg:#e3e5e5 bg:#769ff0"

@@ -108,9 +108,12 @@ in
     '';
   };
 
-  # Push the shared agent private key into agent containers. Same pattern as
-  # kudo-hub-auth-push: only runs on hosts that have the secret (pc, edger,
-  # hub) and quietly skips when the container is not up.
+  # Push the shared agent identity into agent containers: the diagnosis key
+  # and a stamp naming this host (read by the starship incus badge, which
+  # containers cannot derive themselves — the incus bridge gateway is
+  # 10.100.0.1 on every host). Same pattern as kudo-hub-auth-push: only runs
+  # on hosts that have the secret (pc, edger, hub) and quietly skips when the
+  # container is not up.
   sops.secrets."yolo-diag.key" = lib.mkIf hasYoloDiagKey {
     sopsFile = self + "/nixos/hosts/${config.networking.hostName}/secrets/yolo-diag.key";
     format = "binary";
@@ -118,7 +121,7 @@ in
   };
 
   systemd.services.yolo-diag-key-push = lib.mkIf hasYoloDiagKey {
-    description = "Push the shared agent diagnosis key into agent containers";
+    description = "Push the agent diagnosis key and host stamp into agent containers";
     after = [ "incus.service" "sops-install-secrets.service" ];
     wants = [ "incus.service" ];
     wantedBy = [ "multi-user.target" ];
@@ -135,6 +138,8 @@ in
       ${pkgs.incus}/bin/incus exec yolo -- chown 1000:100 /home/yj/.ssh
       ${pkgs.incus}/bin/incus file push --uid 1000 --gid 100 --mode 0600 \
         ${config.sops.secrets."yolo-diag.key".path} yolo/home/yj/.ssh/yolo_diag
+      printf '%s\n' '${config.networking.hostName}' | \
+        ${pkgs.incus}/bin/incus file push - yolo/etc/incus-hostname
     '';
   };
 }

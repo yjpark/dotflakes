@@ -91,10 +91,13 @@ format = '[ $hostname ]($style)'
 # No native starship/incus module; systemd-detect-virt reports incus
 # containers as "lxc", which is misleading; the agent mounts /dev/incus in
 # incus containers, so label those explicitly.
+# The host stamps /etc/incus-hostname when pushing agent identity;
+# without the stamp (host not switched yet) it degrades to ?.
 when = "test -d /dev/incus"
+command = "cat /etc/incus-hostname 2>/dev/null || printf '?'"
 symbol = "⬢"
 style = "bg:color_orange fg:color_fg0"
-format = '[ $symbol incus ]($style)'
+format = "[ $symbol $output ]($style)"
 
 [directory]
 style = "fg:color_fg0 bg:color_yellow"
