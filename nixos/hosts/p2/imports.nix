@@ -11,5 +11,6 @@ in {
     (self + /mixins/nixos/lan/102)
     (self + /mixins/nixos/cn)
     (self + /mixins/nixos/settings/no-sleep.nix)
+    (self + /mixins/nixos/services/ssh-reverse-hub.nix)
   ];
 }

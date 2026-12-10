@@ -4,6 +4,8 @@ let
     pc = 22022;
     edger = 22023;
     a13 = 22024;
+    p2 = 22025;
+    g1 = 22026;
   };
   port = ports.${config.networking.hostName};
 in
