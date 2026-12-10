@@ -84,6 +84,7 @@ in
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDhXHLx+WkKlMJ1yHQzSNZ2BJg2cSsrW2HfjfF7Dd2dW"
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIASBlQzc+1V8pUncXDIY/XqqCZdM/79LQc2ah+FDvQO2"
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMv2qOh/6QtIKgDfm37gfOw6817+kffihSH+2eLang9y"
+      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOr++d24dTsSfM4yOWYtSzWFGt0cJN2hkt1oeks53pUs"
     ];
   };
   users.groups.tunnel = { };
