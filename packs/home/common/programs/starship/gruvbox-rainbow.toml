@@ -5,6 +5,8 @@ format = """
 [](color_orange)\
 $os\
 $username\
+$hostname\
+${custom.incus}\
 [](bg:color_yellow fg:color_orange)\
 $directory\
 [](fg:color_yellow bg:color_aqua)\
@@ -77,6 +79,22 @@ show_always = false
 style_user = "bg:color_orange fg:color_fg0"
 style_root = "bg:color_orange fg:color_fg0"
 format = '[ $user ]($style)'
+
+[hostname]
+# Always show — hosts AND containers are mixed heavily now, and shells inside
+# containers are local shells too (ssh_only would hide it there).
+ssh_only = false
+style = "bg:color_orange fg:color_fg0 bold"
+format = '[ $hostname ]($style)'
+
+[custom.incus]
+# No native starship/incus module; systemd-detect-virt reports incus
+# containers as "lxc", which is misleading. /run/incus_agent only exists in
+# incus containers, so label those explicitly.
+when = "test -d /dev/incus"
+symbol = "⬢"
+style = "bg:color_orange fg:color_fg0"
+format = '[ $symbol incus ]($style)'
 
 [directory]
 style = "fg:color_fg0 bg:color_yellow"

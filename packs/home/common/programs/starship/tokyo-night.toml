@@ -14,8 +14,27 @@ $golang\
 $php\
 [](fg:#212736 bg:#1d2230)\
 $time\
-[ ](fg:#1d2230)\
+[](fg:#1d2230 bg:#a3aed2)\
+$hostname\
+${custom.incus}\
+[ ](fg:#a3aed2)\
 \n$character"""
+
+[hostname]
+# Always show — hosts AND containers are mixed heavily now, and shells inside
+# containers are local shells too.
+ssh_only = false
+style = "fg:#090c0c bg:#a3aed2 bold"
+format = "[$hostname ]($style)"
+
+[custom.incus]
+# No native starship/incus module; systemd-detect-virt reports incus
+# containers as "lxc", which is misleading. /run/incus_agent only exists in
+# incus containers, so label those explicitly.
+when = "test -d /dev/incus"
+symbol = "⬢"
+style = "fg:#090c0c bg:#a3aed2"
+format = "[ $symbol incus ]($style)"
 
 [directory]
 style = "fg:#e3e5e5 bg:#769ff0"
