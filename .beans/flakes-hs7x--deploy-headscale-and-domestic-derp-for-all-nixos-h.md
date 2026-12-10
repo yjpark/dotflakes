@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-09T14:51:20Z
-updated_at: 2026-12-10T06:24:55Z
+updated_at: 2026-12-10T07:29:26Z
 ---
 
 ## Approved design
@@ -47,8 +47,15 @@ Remote hosts currently unreachable through ZeroTier may require running the upda
 - edger resolves edger.yjpark.headscale to 100.127.0.2 and hub.yjpark.headscale to 100.127.0.1.
 - SSH to root@hub.yjpark.headscale succeeds. Headscale and ZeroTier remain active, and hub has a direct Tailscale path to edger.
 
+## a13 enrollment (2026-12-10)
+
+- The initially running a13 generation had no Tailscale units or CLI even though the current checkout evaluated with Tailscale enabled. Rerunning mise run _switch-host through the reverse SSH tunnel activated the correct configuration; no repository configuration fix was needed.
+- a13 enrolled as 100.127.0.3. MagicDNS and SSH over a13.yjpark.headscale work.
+- a13 netcheck reports UDP and domestic DERP connectivity at about 10 ms. Direct P2P to edger works; hub pings currently use the domestic DERP relay.
+- ZeroTier remains active on a13.
+
 ## Remaining
 
-1. Activate the updated configuration on a13, g1, p2, and pc when accessible (mise run _switch-host from the updated flakes checkout).
+1. Activate the updated configuration on g1, p2, and pc when accessible (mise run _switch-host from the updated flakes checkout).
 2. Verify each node with tailscale status, tailscale netcheck, tailscale ping hub, and tailscale ping edger.
 3. After all nodes enroll, expire bootstrap preauth key ID 2, remove its SOPS secret and authKeyFile wiring, rebuild, and close this bean.
