@@ -63,7 +63,31 @@ in
 {
   environment.systemPackages = scripts ++ [ pkgs.jq ];
 
-  systemd.tmpfiles.rules = [ "d /run/diag-grants.d 0755 root root -" ];
+  systemd.tmpfiles.rules = [
+    "d /run/diag-grants.d 0755 root root -"
+    "d /run/diag-ssh 0700 root root -"
+  ];
+
+  # diag-ssh (flakes-huje): temporary TCP relay on the incus bridge gateway so
+  # agent containers can reach unmanaged public-IP hosts (e.g. a fresh VPS)
+  # without headscale or the container's HTTP egress proxy mangling port 22.
+  # Each grant starts diag-ssh@<port>.socket with /run/diag-ssh/<port>/env
+  # holding TARGET_IP / TARGET_PORT, and a transient timer that calls
+  # 'diag-ssh expire <port>'.
+  systemd.sockets."diag-ssh@" = {
+    description = "diag-ssh bridge listener (%i)";
+    listenStreams = [ "10.100.0.1:%i" ];
+    socketConfig.FreeBind = true;
+  };
+  systemd.services."diag-ssh@" = {
+    description = "diag-ssh TCP proxy (%i) to unmanaged target";
+    unitConfig.ConditionPathExists = "/run/diag-ssh/%i/env";
+    serviceConfig = {
+      DynamicUser = true;
+      EnvironmentFile = "/run/diag-ssh/%i/env";
+      ExecStart = "${pkgs.systemd}/lib/systemd/systemd-socket-proxyd \${TARGET_IP}:\${TARGET_PORT}";
+    };
+  };
 
   systemd.services.sshd.preStart = ''
     install -d -m 0755 -o root -g root ${akcDir}

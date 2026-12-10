@@ -1,13 +1,26 @@
 ---
 # flakes-huje
 title: 'diag-ssh: temporary root access to unmanaged hosts'
-status: todo
+status: in-progress
 type: feature
+priority: normal
 created_at: 2026-12-10T14:23:23Z
-updated_at: 2026-12-10T14:23:23Z
+updated_at: 2026-12-10T14:23:56Z
 ---
 
 Host-only operator command (like diag-grant) that lets an agent container temporarily SSH into an arbitrary unmanaged host (e.g. a fresh VPS on a public IP) with full root access — no headscale enrollment, no per-host flake edits, nothing left behind after expiry/revoke.
+
+## State
+_as of 2026-12-10 22:40 CST · claude-code_
+state:       active
+where:       Implemented diag-ssh (allow/list/revoke/expire), diag-ssh@ socket proxy template, incus firewall pool 22220-22229, and container ssh includes; unit tests + edger/p2 eval pass.
+next_action: Live test on edger against a throwaway VPS · who: YJ (switch edger + supply VPS) / agent
+established: Container→host-mesh hairpin fails (firewalld bridge input); 10.0.0.0/8 bypasses container egress-proxy so 10.100.0.1:<port> is reachable once incus zone opens it.
+  - Home-manager ~/.ssh/config is a store symlink; packs/home/container/ssh.nix adds programs.ssh.includes = [ "~/.ssh/config.d/*.conf" ].
+  - Expiry timer must NOT stop its own transient .service (would kill cleanup); it only stops the .timer, and --collect reaps the service.
+  - New files must be git-added before nix eval sees them in the flake tree.
+open:        Live VPS test pending a throwaway target from YJ; pc/other hosts need pull+switch when convenient.
+read-next:   ## Design (approved) below
 
 ## Design (approved)
 
@@ -39,9 +52,9 @@ YJ runs diag-ssh ON the host (edger/pc). The container never sees YJ's real SSH 
 - Reboot safety: /run/diag-ssh is tmpfs and transient units vanish on reboot, so host tunnels/keys are wiped; any leftover tagged pubkey on a target is inert without the private key (document the marker comment).
 - Host-only authorization: no container-callable allow/revoke command; agents only see an injected SSH config.
 
-- [ ] Implement diag-ssh allow/list/revoke/expire + transient systemd proxy/timer
-- [ ] Open bridge port pool in host firewall; add programs.ssh.includes to container pack
-- [ ] Unit-test key cleanup / port allocation; eval-check hosts
+- [x] Implement diag-ssh allow/list/revoke/expire + transient systemd proxy/timer
+- [x] Open bridge port pool in host firewall; add programs.ssh.includes to container pack
+- [x] Unit-test key cleanup / port allocation; eval-check hosts
 - [ ] Live test against a throwaway VPS (grant, container root ssh, revoke, TTL expiry)
 
 Relates to [[design-grant-based-host-diagnosis-for-agent-contai]] (flakes-uo8k) and flakes-e1e7.

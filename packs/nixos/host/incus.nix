@@ -1,4 +1,4 @@
-{pkgs, lib, ...}: {
+{ pkgs, lib, ... }: {
   virtualisation.incus = {
     enable = true;
     package = pkgs.incus;
@@ -41,7 +41,7 @@
   };
 
   # KVM support for VMs (modules are mutually exclusive; only the matching one loads)
-  boot.kernelModules = ["kvm-amd" "kvm-intel"];
+  boot.kernelModules = [ "kvm-amd" "kvm-intel" ];
 
   # Allow container→host DHCP and DNS; enable intra-zone forwarding for
   # container↔container traffic through the bridge.
@@ -60,7 +60,8 @@
       # Custom dnsmasq DNS port used by host ingress and containers
       { port = 5354; protocol = "tcp"; }
       { port = 5354; protocol = "udp"; }
-    ];
+      # diag-ssh temporary bridge proxy pool (mixins/nixos/services/diag-grants)
+    ] ++ (map (port: { inherit port; protocol = "tcp"; }) (lib.range 22220 22229));
   };
 
   # Firewalld policy: allow forwarding from incus zone to any zone (container→internet).
@@ -85,5 +86,5 @@
     };
   };
 
-  users.extraUsers.yjpark.extraGroups = ["incus-admin"];
+  users.extraUsers.yjpark.extraGroups = [ "incus-admin" ];
 }
