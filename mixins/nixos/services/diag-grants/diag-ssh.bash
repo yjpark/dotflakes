@@ -187,7 +187,8 @@ EOF
 }
 
 cmd_expire() {
-  local port=$1 dir="$GRANTS_ROOT/$port"
+  local port=$1
+  local dir="$GRANTS_ROOT/$port"
   [ -d "$dir" ] || return 0
   local id user host ssh_port expiry
   id=$(awk -F= '$1=="id"{print $2}' "$dir/meta" 2>/dev/null || true)
