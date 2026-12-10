@@ -55,7 +55,7 @@ resolve_ip() {
   fi
   q=$(echo "$q" | tr '[:upper:]' '[:lower:]')
   jq -r --arg q "$q" '
-    [ .Self ] + ( .Peer // {} | to_entries | .[].value )
+    [ .Self ] + [ ( .Peer // {} )[] ]
     | .[]
     | (.TailscaleIPs // [])[] as $ip
     | select(
@@ -72,7 +72,7 @@ reverse_name() {
   local ip=$1
   local name
   name=$(jq -r --arg ip "$ip" '
-    [ .Self ] + ( .Peer // {} | to_entries | .[].value )
+    [ .Self ] + [ ( .Peer // {} )[] ]
     | .[]
     | select((.TailscaleIPs // []) | index($ip))
     | .HostName // empty
