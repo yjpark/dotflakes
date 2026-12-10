@@ -44,8 +44,15 @@ let
   # stat() follows into /nix/store) into root-owned 0755 /run/diag-grants
   # before sshd starts.
   akcDir = "/run/diag-grants";
+  # sshd runs AuthorizedKeysCommand with PATH=/usr/bin:/bin:..., which has no
+  # coreutils/openssh on NixOS. Inject a store-backed PATH right after the
+  # shebang when staging the scripts.
   stageAkc = name: ''
-    install -m 0755 -o root -g root ${scriptExe name}/bin/${name} ${akcDir}/.${name}
+    ${pkgs.gawk}/bin/awk -v path='export PATH="${lib.makeBinPath [ pkgs.coreutils pkgs.openssh pkgs.gawk ]}:$PATH"' \
+      'NR==1 { print; print path; next } { print }' \
+      ${scriptExe name}/bin/${name} > ${akcDir}/.${name}
+    chmod 0755 ${akcDir}/.${name}
+    chown root:root ${akcDir}/.${name}
     mv ${akcDir}/.${name} ${akcDir}/${name}
   '';
 
