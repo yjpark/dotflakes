@@ -91,7 +91,7 @@ in
   # command, no forwarding) applies to all sources.
   services.openssh.extraConfig = ''
     Match User grants-ro Address 100.127.0.0/16
-      AuthorizedKeysCommand ${akcDir}/grants-ro-accept-akc
+      AuthorizedKeysCommand ${akcDir}/grants-ro-accept-akc %u %k
       AuthorizedKeysCommandUser grants-akc
 
     Match User grants-ro
@@ -102,7 +102,7 @@ in
       PermitTunnel no
 
     Match User yjpark
-      AuthorizedKeysCommand ${akcDir}/yjpark-grants-akc
+      AuthorizedKeysCommand ${akcDir}/yjpark-grants-akc %u
       AuthorizedKeysCommandUser grants-akc
   '';
 
