@@ -65,7 +65,7 @@ in
 
   systemd.tmpfiles.rules = [
     "d /run/diag-grants.d 0755 root root -"
-    "d /run/diag-ssh 0700 root root -"
+    "d /run/diag-ssh 0755 root root -"
   ];
 
   # diag-ssh (flakes-huje): temporary TCP relay on the incus bridge gateway so

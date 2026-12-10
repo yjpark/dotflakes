@@ -112,12 +112,13 @@ cmd_allow() {
   expiry=$(( $(date +%s) + secs ))
 
   mkdir -p "$dir"
-  chmod 700 "$dir"
+  chmod 755 "$dir"
   # From here on, any failure/abort cleans up partial state.
   trap 'warn "allow aborted/failed; cleaning up"; cmd_expire "$port" >/dev/null 2>&1 || true' EXIT
 
   info "Generating ephemeral key for $user@$host:$ssh_port ..."
   ssh-keygen -q -t ed25519 -N "" -C "diag-ssh:$id" -f "$dir/key"
+  chmod 600 "$dir/key"
 
   info "Pinning host key from $host:$ssh_port ..."
   ssh-keyscan -T 5 -p "$ssh_port" "$host" > "$dir/scan" 2>/dev/null \
@@ -244,6 +245,7 @@ cmd_revoke() {
 
 cmd_list() {
   [ -d "$GRANTS_ROOT" ] || { info "no grants"; return 0; }
+  [ -r "$GRANTS_ROOT" ] || die "cannot read $GRANTS_ROOT (try sudo diag-ssh list)"
   local found=0 dir user host ssh_port port expiry now
   now=$(date +%s)
   for dir in "$GRANTS_ROOT"/*; do
@@ -269,9 +271,9 @@ cmd_list() {
 [ $# -ge 1 ] || die "usage: diag-ssh [<user>@<ip>[:port] [duration]] | list | revoke ..."
 cmd=$1; shift
 case $cmd in
-  allow)  cmd_allow "$@" ;;  # optional explicit verb
+  allow)  [ "$EUID" -eq 0 ] || die "must run as root (use sudo)"; cmd_allow "$@" ;;
   list)   cmd_list ;;
-  revoke) cmd_revoke "$@" ;;
-  expire) [ $# -eq 1 ] || die "usage: diag-ssh expire <port>"; cmd_expire "$1" ;;
-  *)      cmd_allow "$cmd" "$@" ;;
+  revoke) [ "$EUID" -eq 0 ] || die "must run as root (use sudo)"; cmd_revoke "$@" ;;
+  expire) [ "$EUID" -eq 0 ] || die "must run as root"; [ $# -eq 1 ] || die "usage: diag-ssh expire <port>"; cmd_expire "$1" ;;
+  *)      [ "$EUID" -eq 0 ] || die "must run as root (use sudo)"; cmd_allow "$cmd" "$@" ;;
 esac
