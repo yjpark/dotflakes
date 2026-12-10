@@ -60,11 +60,21 @@ in
         HostKeyAlias edger
         Port 22023
         User yjpark
+
+      # TODO(flake-x5iq): a13's tunnel — uncomment once a13's host ed25519
+      # key is added to knownHosts.a13 and the tunnel user below.
+      # Host a13
+      #   HostName 127.0.0.1
+      #   HostKeyAlias a13
+      #   Port 22024
+      #   User yjpark
     '';
     knownHosts.pc.publicKey =
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIASBlQzc+1V8pUncXDIY/XqqCZdM/79LQc2ah+FDvQO2";
     knownHosts.edger.publicKey =
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDhXHLx+WkKlMJ1yHQzSNZ2BJg2cSsrW2HfjfF7Dd2dW";
+    # TODO(flake-x5iq): from `cat /etc/ssh/ssh_host_ed25519_key.pub` on a13
+    # knownHosts.a13.publicKey = "ssh-ed25519 AAAA...";
   };
 
   users.users.tunnel = {
@@ -75,6 +85,7 @@ in
     openssh.authorizedKeys.keys = [
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDhXHLx+WkKlMJ1yHQzSNZ2BJg2cSsrW2HfjfF7Dd2dW"
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIASBlQzc+1V8pUncXDIY/XqqCZdM/79LQc2ah+FDvQO2"
+      # TODO(flake-x5iq): a13's /etc/ssh/ssh_host_ed25519_key.pub
     ];
   };
   users.groups.tunnel = { };
