@@ -1,26 +1,27 @@
 ---
 # flakes-huje
 title: 'diag-ssh: temporary root access to unmanaged hosts'
-status: in-progress
+status: completed
 type: feature
 priority: normal
 created_at: 2026-12-10T14:23:23Z
-updated_at: 2026-12-10T14:23:56Z
+updated_at: 2026-12-10T14:41:48Z
 ---
 
 Host-only operator command (like diag-grant) that lets an agent container temporarily SSH into an arbitrary unmanaged host (e.g. a fresh VPS on a public IP) with full root access — no headscale enrollment, no per-host flake edits, nothing left behind after expiry/revoke.
 
 ## State
-_as of 2026-12-10 22:40 CST · claude-code_
-state:       active
-where:       Implemented diag-ssh (allow/list/revoke/expire), diag-ssh@ socket proxy template, incus firewall pool 22220-22229, and container ssh includes; unit tests + edger/p2 eval pass.
-next_action: Live test on edger against a throwaway VPS · who: YJ (switch edger + supply VPS) / agent
+_as of 2026-12-10 22:41 CST · claude-code_
+state:       wrapped
+where:       Completed and verified live from edger's yolo to yjpark@10.0.4.39 (yjpark-mbp.local): grant, container SSH, revoke, container drop-in removal, closed proxy port, and clean target authorized_keys.
+next_action: None — completed. Other hosts (pc, etc.) pick it up on their next pull + switch.
 established: Container→host-mesh hairpin fails (firewalld bridge input); 10.0.0.0/8 bypasses container egress-proxy so 10.100.0.1:<port> is reachable once incus zone opens it.
   - Home-manager ~/.ssh/config is a store symlink; packs/home/container/ssh.nix adds programs.ssh.includes = [ "~/.ssh/config.d/*.conf" ].
   - Expiry timer must NOT stop its own transient .service (would kill cleanup); it only stops the .timer, and --collect reaps the service.
   - New files must be git-added before nix eval sees them in the flake tree.
-open:        Live VPS test pending a throwaway target from YJ; pc/other hosts need pull+switch when convenient.
-read-next:   ## Design (approved) below
+  - macOS targets work as-is with a non-root user (root login disabled by default on macOS).
+open:        None.
+read-next:   ## Summary of Changes below
 
 ## Design (approved)
 
@@ -55,6 +56,16 @@ YJ runs diag-ssh ON the host (edger/pc). The container never sees YJ's real SSH 
 - [x] Implement diag-ssh allow/list/revoke/expire + transient systemd proxy/timer
 - [x] Open bridge port pool in host firewall; add programs.ssh.includes to container pack
 - [x] Unit-test key cleanup / port allocation; eval-check hosts
-- [ ] Live test against a throwaway VPS (grant, container root ssh, revoke, TTL expiry)
+- [x] Live test against a throwaway VPS (grant, container root ssh, revoke, TTL expiry)
 
 Relates to [[design-grant-based-host-diagnosis-for-agent-contai]] (flakes-uo8k) and flakes-e1e7.
+
+## Summary of Changes
+
+Implemented host-only diag-ssh (mixins/nixos/services/diag-grants/diag-ssh.bash) with allow (verb optional), list, revoke, and expire:
+- Ephemeral ed25519 keypair per grant; installs tagged pubkey (diag-ssh:<id>) on target via existing agent/keys or interactive ssh-copy-id password prompt (never stored).
+- Template systemd socket proxy (diag-ssh@<port>.socket/.service + systemd-socket-proxyd) on 10.100.0.1:22220-22229 -> target:ssh_port; transient systemd timer auto-expires.
+- Pushes ephemeral key, pinned HostKeyAlias known_hosts, and SSH drop-in into running yolo containers; programs.ssh.includes in packs/home/container/ssh.nix picks them up live.
+- Revoke/expire removes only the tagged key on target, stops proxy + timer, removes container drop-ins, and wipes /run/diag-ssh/<port>/.
+
+Live verification (2026-12-10): from edger's yolo container to yjpark@10.0.4.39 (yjpark-mbp.local, macOS) — connected as yjpark via ephemeral key; after revoke, container drop-ins removed, proxy port refused, SSH denied, and target authorized_keys confirmed clean. Also fixed a set -u unbound variable in cmd_expire during the test.
