@@ -95,13 +95,13 @@ in
   system.activationScripts.yjparkDiagKey = {
     deps = [ "users" ];
     text = ''
-      # hub has no yjpark user — nothing to key there.
+      # Skip hosts without a yjpark user.
       id yjpark >/dev/null 2>&1 || exit 0
       if [ ! -f /home/yjpark/.ssh/id_ed25519 ]; then
         mkdir -p /home/yjpark/.ssh
         ${pkgs.openssh}/bin/ssh-keygen -t ed25519 -N "" \
           -f /home/yjpark/.ssh/id_ed25519 -C "yjpark-${config.networking.hostName}-diag-query"
-        chown -R yjpark:yjpark /home/yjpark/.ssh
+        chown -R yjpark:${config.users.users.yjpark.group} /home/yjpark/.ssh
         chmod 700 /home/yjpark/.ssh
         chmod 600 /home/yjpark/.ssh/id_ed25519
       fi
