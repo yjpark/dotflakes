@@ -1,4 +1,4 @@
-{lib, ...}: {
+{ lib, ... }: {
   # https://nix-community.github.io/nixvim/plugins/lspconfig/index.html
   plugins.lspconfig.enable = true;
   plugins.lspconfig.autoLoad = true;
@@ -11,7 +11,6 @@
     just.enable = true;
     markdown_oxide.enable = true;
     nixd.enable = true;
-    nushell.enable = true;
     pyright.enable = true;
     ruff.enable = true;
     rust_analyzer.enable = true;
