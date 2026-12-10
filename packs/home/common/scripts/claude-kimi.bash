@@ -18,11 +18,20 @@ unset ANTHROPIC_API_KEY ANTHROPIC_MODEL \
   ANTHROPIC_DEFAULT_HAIKU_MODEL ANTHROPIC_DEFAULT_FABLE_MODEL
 
 # Login shells get this from /etc/profile.d/onecli-proxy.sh; source it here too
-# so non-login shells still have the authenticated proxy.
+# so non-login shells still have the authenticated proxy. On hosts the file is
+# written by onecli-push-proxy-auth (host shells don't globally source it —
+# only this launcher and its siblings do, keeping OneCLI's MITM scoped to
+# AI API traffic).
 if [[ -z "${HTTPS_PROXY:-}" && -r /etc/onecli-proxy-auth ]]; then
   # shellcheck disable=SC1091
   . /etc/onecli-proxy-auth
   export HTTPS_PROXY HTTP_PROXY
+fi
+
+# OneCLI is a MITM proxy: Node only trusts it via NODE_EXTRA_CA_CERTS, set
+# per-process here so neither the system trust store nor other tools change.
+if [[ -z "${NODE_EXTRA_CA_CERTS:-}" && -r /var/lib/onecli/ca.crt ]]; then
+  export NODE_EXTRA_CA_CERTS="/var/lib/onecli/ca.crt"
 fi
 
 # Keep every other OneCLI bypass (Anthropic, etc.), but route kimi.com through

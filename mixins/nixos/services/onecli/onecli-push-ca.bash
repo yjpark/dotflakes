@@ -28,3 +28,10 @@ for CONTAINER in "${CONTAINERS[@]}"; do
     warn "Skipping $CONTAINER (not running)"
   fi
 done
+
+# Host copy for the host-side launchers (NODE_EXTRA_CA_CERTS set per-process
+# by claude-kimi/claude-deepseek, so the host-wide trust store is untouched).
+info "Writing OneCLI CA to /var/lib/onecli/ca.crt on this host ..."
+mkdir -p /var/lib/onecli
+echo "$CA_PEM" > /var/lib/onecli/ca.crt
+info "Done: host"
