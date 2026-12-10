@@ -89,7 +89,7 @@ format = '[ $hostname ]($style)'
 
 [custom.incus]
 # No native starship/incus module; systemd-detect-virt reports incus
-# containers as "lxc", which is misleading. /run/incus_agent only exists in
+# containers as "lxc", which is misleading; the agent mounts /dev/incus in
 # incus containers, so label those explicitly.
 when = "test -d /dev/incus"
 symbol = "⬢"

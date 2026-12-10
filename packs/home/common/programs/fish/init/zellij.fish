@@ -149,11 +149,13 @@ function cc
 end
 
 # zz: inside Zellij → apply project layout; outside → attach/create session
+# Session names are "host/project" so the tab bar (always visible, unlike
+# starship inside fullscreen agent panes) answers "which machine is this?".
 function zz
     if set -q ZELLIJ
         zellij_apply_layout
     else
-        zellij attach --create (basename $PWD)
+        zellij attach --create (hostname)/(basename $PWD)
     end
 end
 

@@ -2,6 +2,8 @@ right_format = "$cmd_duration ${env_var}${custom.shadowenv}"
 format = """
 [░▒▓](#a3aed2)\
 [  ](bg:#a3aed2 fg:#090c0c)\
+$hostname\
+${custom.incus}\
 [](bg:#769ff0 fg:#a3aed2)\
 $directory\
 [](fg:#769ff0 bg:#394260)\
@@ -14,10 +16,7 @@ $golang\
 $php\
 [](fg:#212736 bg:#1d2230)\
 $time\
-[](fg:#1d2230 bg:#a3aed2)\
-$hostname\
-${custom.incus}\
-[ ](fg:#a3aed2)\
+[](fg:#1d2230)\
 \n$character"""
 
 [hostname]
@@ -29,8 +28,7 @@ format = "[$hostname ]($style)"
 
 [custom.incus]
 # No native starship/incus module; systemd-detect-virt reports incus
-# containers as "lxc", which is misleading. /run/incus_agent only exists in
-# incus containers, so label those explicitly.
+# containers (the agent mounts /dev/incus), so label those explicitly.
 when = "test -d /dev/incus"
 symbol = "⬢"
 style = "fg:#090c0c bg:#a3aed2"
