@@ -41,10 +41,13 @@ let
   # postgres there), the incus bridge — and therefore the proxy itself — plus
   # LAN, link-local and multicast. Redirecting any of these would break
   # container<->host traffic and would loop mihomo's own egress back into
-  # itself.
+  # itself. 100.127.0.0/16 is the headscale mesh: diag-grant SSH to a mesh
+  # host must go direct so the target sees the real source IP (and so sshd
+  # is not fed to the upstream HTTP proxy, which closes it).
   directDests = [
     "0.0.0.0/8"
     "10.0.0.0/8"
+    "100.127.0.0/16"
     "127.0.0.0/8"
     "169.254.0.0/16"
     "172.16.0.0/12"
