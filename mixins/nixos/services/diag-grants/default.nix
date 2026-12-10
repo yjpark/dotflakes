@@ -1,0 +1,140 @@
+{ pkgs, config, flake, lib, ... }:
+# Grant-based diagnosis for agent containers (design: bean flakes-uo8k).
+#
+# Agent sessions run only in containers; hosts hold no agentic tooling. When an
+# agent needs host-level diagnosis, YJ grants it explicitly and temporarily:
+#
+#   on the TARGET host:   sudo diag-grant allow <source-host> 1h
+#   from a container on the source host:
+#     ssh -i ~/.ssh/yolo_diag -o IdentitiesOnly=yes yjpark@<target>
+#
+# Pieces:
+#   diag-grant            operator script: allow/list/revoke. Grants live in
+#                         /run/diag-grants.d (tmpfs — reboot revokes all).
+#   yjpark-grants-akc     sshd AuthorizedKeysCommand for yjpark: emits
+#                         unexpired grants IN ADDITION to the static
+#                         authorized_keys file (laptop keys keep working).
+#   grants-ro + akc/cmd   a forced-command account any mesh host may ssh to,
+#                         which answers only the CALLER's own grant status
+#                         (identified by source IP, not key material). This is
+#                         what host-diag-status and the kudo recipe query.
+#   host-diag-status      read-only status over all mesh hosts + the runbook;
+#                         exposed to agents as the kudo `host-diag` recipe on
+#                         the pc/edger host nodes.
+#   yolo-diag.key (sops)  shared agent keypair, private half pushed into agent
+#                         containers as ~/.ssh/yolo_diag by yolo-diag-key-push.
+#
+# Authorization surface: only the grant-gated shared key can authenticate
+# beyond YJ's laptop keys, and only from the granted host's tailscale IP
+# (container egress exits via the host's clash, so the source IP is the
+# host's). Enforcement is solely the target's grant file; grants-ro answers
+# self-status only and grants no access by itself.
+let
+  inherit (flake) inputs;
+  inherit (inputs) self;
+
+  scripts = inputs.autowire.gatherScriptPackages_bash pkgs ./.;
+  scriptExe =
+    name:
+    lib.findFirst (s: s.name == name) (throw "script ${name} not found in ./.") scripts;
+
+  hasYoloDiagKey = builtins.pathExists (
+    self + "/nixos/hosts/${config.networking.hostName}/secrets/yolo-diag.key"
+  );
+in
+{
+  environment.systemPackages = scripts ++ [ pkgs.jq ];
+
+  systemd.tmpfiles.rules = [ "d /run/diag-grants.d 0755 root root -" ];
+
+  # Unprivileged user the AuthorizedKeysCommand entries run as. Commands only
+  # read world-readable grant files; no shell, no home.
+  users.users.grants-akc = {
+    isSystemUser = true;
+    group = "grants-akc";
+    shell = "${pkgs.shadow}/bin/nologin";
+    description = "runs the diag-grants sshd AuthorizedKeysCommands";
+  };
+  users.groups.grants-akc = { };
+
+  # The query-only account: shell IS the command, so even a non-ssh local
+  # login lands in it. sshd restrictions below remove forwarding entirely.
+  users.users.grants-ro = {
+    isSystemUser = true;
+    group = "grants-ro";
+    shell = "${scriptExe "grants-ro-command"}/bin/grants-ro-command";
+    description = "answers callers' own diagnosis-grant status (read-only)";
+  };
+  users.groups.grants-ro = { };
+
+  # Grants for yjpark are looked up by command (in addition to the static
+  # authorized_keys file, which sshd still consults first). Match blocks:
+  # first-match-wins in sshd, so the accept-any-keys command for grants-ro is
+  # bound to the mesh address range; anything else about grants-ro (forced
+  # command, no forwarding) applies to all sources.
+  services.openssh.extraConfig = ''
+    Match User grants-ro Address 100.127.0.0/16
+      AuthorizedKeysCommand ${scriptExe "grants-ro-accept-akc"}/bin/grants-ro-accept-akc
+      AuthorizedKeysCommandUser grants-akc
+
+    Match User grants-ro
+      ForceCommand ${scriptExe "grants-ro-command"}/bin/grants-ro-command
+      AllowAgentForwarding no
+      AllowTcpForwarding no
+      X11Forwarding no
+      PermitTunnel no
+
+    Match User yjpark
+      AuthorizedKeysCommand ${scriptExe "yjpark-grants-akc"}/bin/yjpark-grants-akc
+      AuthorizedKeysCommandUser grants-akc
+  '';
+
+  # host-diag-status (the kudo `host-diag` recipe) ssh'es to peers as
+  # grants-ro; give yjpark a client identity for that. Used for nothing else —
+  # grants-ro accepts any key from the mesh, and real logins need a grant.
+  system.activationScripts.yjparkDiagKey = {
+    deps = [ "users" ];
+    text = ''
+      # hub has no yjpark user — nothing to key there.
+      id yjpark >/dev/null 2>&1 || exit 0
+      if [ ! -f /home/yjpark/.ssh/id_ed25519 ]; then
+        mkdir -p /home/yjpark/.ssh
+        ${pkgs.openssh}/bin/ssh-keygen -t ed25519 -N "" \
+          -f /home/yjpark/.ssh/id_ed25519 -C "yjpark-${config.networking.hostName}-diag-query"
+        chown -R yjpark:yjpark /home/yjpark/.ssh
+        chmod 700 /home/yjpark/.ssh
+        chmod 600 /home/yjpark/.ssh/id_ed25519
+      fi
+    '';
+  };
+
+  # Push the shared agent private key into agent containers. Same pattern as
+  # kudo-hub-auth-push: only runs on hosts that have the secret (pc, edger,
+  # hub) and quietly skips when the container is not up.
+  sops.secrets."yolo-diag.key" = lib.mkIf hasYoloDiagKey {
+    sopsFile = self + "/nixos/hosts/${config.networking.hostName}/secrets/yolo-diag.key";
+    format = "binary";
+    key = "";
+  };
+
+  systemd.services.yolo-diag-key-push = lib.mkIf hasYoloDiagKey {
+    description = "Push the shared agent diagnosis key into agent containers";
+    after = [ "incus.service" "sops-install-secrets.service" ];
+    wants = [ "incus.service" ];
+    wantedBy = [ "multi-user.target" ];
+    restartTriggers = [ "${self}/nixos/hosts/${config.networking.hostName}/secrets/yolo-diag.key" ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      Restart = "on-failure";
+      RestartSec = 10;
+    };
+    script = ''
+      ${pkgs.incus}/bin/incus info yolo >/dev/null 2>&1 || exit 0
+      ${pkgs.incus}/bin/incus exec yolo -- mkdir -p /home/yj/.ssh
+      ${pkgs.incus}/bin/incus exec yolo -- chown 1000:100 /home/yj/.ssh
+      ${pkgs.incus}/bin/incus file push --uid 1000 --gid 100 --mode 0600 \
+        ${config.sops.secrets."yolo-diag.key".path} yolo/home/yj/.ssh/yolo_diag
+    '';
+  };
+}

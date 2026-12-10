@@ -31,29 +31,47 @@ in
 {
   imports = [ flake.inputs.kudo.homeModules.kudo-node ];
 
-  home.packages = lib.mkIf cfg.enable [ kudo-mcp ];
-  programs.claude-code.mcpServers = lib.mkIf cfg.enable {
-    kudo = {
-      command = "${kudo-mcp}/bin/kudo-mcp";
-      args = [ ];
-      env.KUDO_AGENT_HARNESS = "claude";
+  options.services.kudo-node.extraRules = lib.mkOption {
+    type = lib.types.lines;
+    default = "";
+    description = ''
+      Additional Styx rules appended to the shared seed (KUDO_NODE_RULES).
+      Mixins use this to allow their declared manifest recipes without
+      rewriting the seed file.
+    '';
+  };
+
+  config = {
+    home.packages = lib.mkIf cfg.enable [ kudo-mcp ];
+    programs.claude-code.mcpServers = lib.mkIf cfg.enable {
+      kudo = {
+        command = "${kudo-mcp}/bin/kudo-mcp";
+        args = [ ];
+        env.KUDO_AGENT_HARNESS = "claude";
+      };
     };
-  };
 
-  services.kudo-node = {
-    enable = true;
-    hubAddr = "10.100.0.1:15400";
-    privateKeyFile =
-      if config.home.username == "yj"
-      then "${config.home.homeDirectory}/.config/kudo/hub.key"
-      else "/run/secrets/kudo-hub-user.key";
-    # Every node runs governed: these argvs run without asking; anything else
-    # waits for a verdict in the console (30 minutes, then denied).
-    environment.KUDO_NODE_RULES = "${./kudo-node-rules.styx}";
-  };
+    services.kudo-node = {
+      enable = true;
+      hubAddr = "10.100.0.1:15400";
+      privateKeyFile =
+        if config.home.username == "yj"
+        then "${config.home.homeDirectory}/.config/kudo/hub.key"
+        else "/run/secrets/kudo-hub-user.key";
+      # Every node runs governed: these argvs run without asking; anything else
+      # waits for a verdict in the console (30 minutes, then denied).
+      # extraRules (from other mixins) is appended after the shared seed.
+      environment.KUDO_NODE_RULES = "${
+        pkgs.writeText "kudo-node-rules.styx" ''
+          ${builtins.readFile ./kudo-node-rules.styx}
+          ${cfg.extraRules}
+        ''
+      }";
+    };
 
-  systemd.user.services.kudo-node.Service.EnvironmentFile = [
-    "-%h/.config/kudo/hub.env"
-    "-/run/secrets/kudo-hub-user.env"
-  ];
+    systemd.user.services.kudo-node.Service.EnvironmentFile = [
+      "-%h/.config/kudo/hub.env"
+      "-/run/secrets/kudo-hub-user.env"
+    ];
+  };
 }
