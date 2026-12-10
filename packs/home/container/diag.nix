@@ -12,7 +12,7 @@
       if not string match -q '*.*' -- $target
         set target $target.yjpark.headscale
       end
-      ssh -i ~/.ssh/yolo_diag -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new yjpark@$target $argv[2..-1]
+      ssh -i ~/.ssh/yolo_diag -o IdentitiesOnly=yes -o ConnectTimeout=8 -o StrictHostKeyChecking=accept-new yjpark@$target $argv[2..-1]
     '';
   };
 }
