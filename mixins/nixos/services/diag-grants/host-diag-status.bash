@@ -18,7 +18,8 @@ printf 'host-diag: grants for agent containers of %s\n\n' "$me"
 
 for h in $HOSTS; do
   [ "$h" = "$me" ] && continue
-  out=$(ssh -o BatchMode=yes -o ConnectTimeout=4 \
+  out=$(ssh -i ~/.ssh/diag_query_ed25519 -o IdentitiesOnly=yes \
+             -o BatchMode=yes -o ConnectTimeout=4 \
              -o StrictHostKeyChecking=accept-new \
              "grants-ro@$h.yjpark.headscale" 2>/dev/null)
   if [ -z "$out" ]; then

@@ -90,21 +90,24 @@ in
   '';
 
   # host-diag-status (the kudo `host-diag` recipe) ssh'es to peers as
-  # grants-ro; give yjpark a client identity for that. Used for nothing else —
-  # grants-ro accepts any key from the mesh, and real logins need a grant.
+  # grants-ro; give yjpark a dedicated client identity for that. Never write
+  # to ~/.ssh/id_ed25519: a bare `ssh-add` (fish's check-ssh-agent) picks that
+  # default path up and shadows the user's real key. grants-ro accepts any
+  # key from the mesh, so this identity is used for nothing else.
   system.activationScripts.yjparkDiagKey = {
     deps = [ "users" ];
     text = ''
       # Skip hosts without a yjpark user.
       id yjpark >/dev/null 2>&1 || exit 0
-      if [ ! -f /home/yjpark/.ssh/id_ed25519 ]; then
+      key=/home/yjpark/.ssh/diag_query_ed25519
+      if [ ! -f "$key" ]; then
         mkdir -p /home/yjpark/.ssh
         ${pkgs.openssh}/bin/ssh-keygen -t ed25519 -N "" \
-          -f /home/yjpark/.ssh/id_ed25519 -C "yjpark-${config.networking.hostName}-diag-query"
+          -f "$key" -C "yjpark-${config.networking.hostName}-diag-query"
       fi
       chown -R yjpark:${config.users.users.yjpark.group} /home/yjpark/.ssh
       chmod 700 /home/yjpark/.ssh
-      chmod 600 /home/yjpark/.ssh/id_ed25519
+      chmod 600 "$key"
     '';
   };
 
