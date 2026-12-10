@@ -60,12 +60,3 @@ for CONTAINER in "${CONTAINERS[@]}"; do
     warn "Skipping $CONTAINER (not running)"
   fi
 done
-
-# Also write the host's own copy, so host-side launchers (claude-kimi,
-# claude-deepseek from packs/home/common/scripts) can authenticate. Host
-# shells do NOT globally source this — only those launchers do — to keep
-# OneCLI's MITM scoped to AI API traffic.
-info "Writing /etc/onecli-proxy-auth on this host ..."
-printf 'HTTPS_PROXY="%s"\nHTTP_PROXY="%s"\n' "$PROXY_URL" "$PROXY_URL" > /etc/onecli-proxy-auth
-chmod 644 /etc/onecli-proxy-auth
-info "Done: host"
