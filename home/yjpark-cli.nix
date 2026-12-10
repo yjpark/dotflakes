@@ -1,9 +1,11 @@
-{flake, ...}: let
+{ flake, ... }:
+let
   inherit (flake) inputs;
   inherit (inputs) self;
-in {
+in
+{
   # Headless yjpark: everything but the GUI pack. Used as-is on WSL
-  # (`yjpark@wsl`), where the GUI pack would only build niri, VSCode, etc.
+  # (`yjpark@wsl`), where the GUI pack would only build niri, etc.
   imports = [
     (self + /packs/home/host)
   ];

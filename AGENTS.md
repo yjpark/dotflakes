@@ -84,7 +84,7 @@ SOPS-nix with age encryption (`.sops.yaml`). Each host has its own age key. Encr
 
 Primary: `nixpkgs` (nixos-unstable), `home-manager`, `flake-parts`, `jig` (`github:edger-dev/jig`, provides autowire lib)
 
-Software: `sops-nix`, `nixvim`, `nixos-vscode-server`, `solaar` (Logitech), `llm-agents`
+Software: `sops-nix`, `nixvim`, `solaar` (Logitech), `llm-agents`
 
 Desktop/UI: `claude-desktop`, `niri` (Wayland compositor), `xremap-flake`, `antigravity`, `jjui`
 
