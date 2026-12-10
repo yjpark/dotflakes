@@ -101,10 +101,10 @@ in
         mkdir -p /home/yjpark/.ssh
         ${pkgs.openssh}/bin/ssh-keygen -t ed25519 -N "" \
           -f /home/yjpark/.ssh/id_ed25519 -C "yjpark-${config.networking.hostName}-diag-query"
-        chown -R yjpark:${config.users.users.yjpark.group} /home/yjpark/.ssh
-        chmod 700 /home/yjpark/.ssh
-        chmod 600 /home/yjpark/.ssh/id_ed25519
       fi
+      chown -R yjpark:${config.users.users.yjpark.group} /home/yjpark/.ssh
+      chmod 700 /home/yjpark/.ssh
+      chmod 600 /home/yjpark/.ssh/id_ed25519
     '';
   };
 
