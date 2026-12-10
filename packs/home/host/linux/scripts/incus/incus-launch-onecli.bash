@@ -2,8 +2,9 @@
 
 # Launch the OneCLI incus container.
 # OneCLI runs at 10.100.0.2 with native NixOS postgresql + podman onecli image.
-# After launch, run: onecli-push-ca <container> and onecli-push-proxy-auth <container>
-# to push the CA cert and proxy credentials to each agent container.
+# After launch, the onecli-seed-secrets systemd service pushes the CA cert and
+# proxy credentials to agent containers and this host automatically (within a
+# minute, or: systemctl start onecli-seed-secrets).
 
 incus launch onecli onecli
 

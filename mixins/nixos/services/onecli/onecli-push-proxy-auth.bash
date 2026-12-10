@@ -7,7 +7,16 @@
 
 set -eu
 
-source `which color-logging`
+# color-logging comes from the home pack; run with a plain fallback when
+# invoked outside a user shell (systemd, root).
+if command -v color-logging >/dev/null 2>&1; then
+  # shellcheck disable=SC1090
+  source "$(command -v color-logging)"
+else
+  info()  { printf 'INFO: %s\n' "$*"; }
+  warn()  { printf 'WARN: %s\n' "$*" >&2; }
+  error() { printf 'ERROR: %s\n' "$*" >&2; }
+fi
 
 BASE_URL="http://10.100.0.2:10254"
 if [[ $# -eq 0 ]]; then
