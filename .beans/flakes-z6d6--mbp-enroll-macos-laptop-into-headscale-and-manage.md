@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-11T11:52:33Z
-updated_at: 2026-12-11T15:11:06Z
+updated_at: 2026-12-11T15:58:39Z
 ---
 
 Enroll YJ's MacBook Pro (Intel, macOS 15.8.3; reached via LAN IP 10.0.4.39 through diag-ssh) into the headscale mesh (https://headscale.yjpark.org, 100.127.0.0/16, MagicDNS *.yjpark.headscale) and manage its user environment with standalone Home Manager from this flake.
@@ -77,3 +77,11 @@ session:  84c93699-2295-4bf6-9c69-7a8b184da8da
 ## Progress (2026-12-11 — .flakes)
 - Added `mixins/home/hosts/mbp.nix` (`home-configs.nix` auto-generates `yjpark@mbp`, `activate-home.nix` matches `hostname -s = mbp`).
 - Activated `yjpark@mbp` on the MBP (`/Users/yjpark`, 102 packages + mtr/nmap/iperf3). Existing `/Users/yjpark/.ssh/config` matched the Home Manager target and was left untouched.
+
+## Root cause confirmed (2026-12-11 23:58 CST)
+Controlled A/B test on p2 with a temporary userspace node `p2-ts110` (100.127.0.7, deleted after test):
+- **1.106.4 ↔ 1.96.5 fails on Linux too**: `p2-ts110` (nixos-unstable tailscale 1.106.4 on p2) got a 23ms direct disco pong from edger (1.96.5), but `tx 8136 rx 0` and SOCKS5 to `100.127.0.2:22` timed out — identical to mbp and sora.
+- **1.106.4 ↔ 1.106.4 works**: `p2-ts110` ↔ sora (1.106.4) established live WireGuard traffic (`tx 1980 rx 1788`).
+- **1.96.5 ↔ 1.96.5 works**: p2 ↔ edger (18 MB+ transferred).
+Conclusion: NOT macOS, Clash Verge, firewalld, or headscale config. The repo's pinned nixpkgs ships tailscale 1.96.5, which cannot complete WireGuard handshakes with tailscale 1.106.4 clients (handshake packets padded to 1348 bytes are silently dropped).
+Fix direction: upgrade tailscale on NixOS hosts to 1.106.4 (either targeted package override in packs/nixos/host/tailscale.nix or a full nixpkgs flake update).
