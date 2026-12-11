@@ -15,12 +15,9 @@
     pkgs.gnome-tweaks
     unite
     appindicator
-    pano
-    hibernate-status-button
     vitals
     run-or-raise
     undecorate
-    panel-to-bottom
   ];
   services.gnome.gcr-ssh-agent.enable = false;
 }

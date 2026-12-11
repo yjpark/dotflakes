@@ -1,8 +1,6 @@
-{lib, ...}: {
-  nixpkgs.config.allowUnfree = true;
-  # TODO, merge multiple unfree packages
-  nixpkgs.config.allowUnfreePredicate = pkg:
-    builtins.elem (lib.getName pkg) [
-      "claude-code"
-    ];
+{ ... }: {
+  nixpkgs.config.allowUnfreePackages = [
+    "claude-code"
+    "vim-plugin-AnsiEsc"
+  ];
 }

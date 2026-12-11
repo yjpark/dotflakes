@@ -1,7 +1,6 @@
-{ lib, ... }: {
-  nixpkgs.config.allowUnfreePredicate = pkg:
-    builtins.elem (lib.getName pkg) [
-      "google-chrome"
-      "obsidian"
-    ];
+{ ... }: {
+  nixpkgs.config.allowUnfreePackages = [
+    "google-chrome"
+    "obsidian"
+  ];
 }

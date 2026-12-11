@@ -1,15 +1,6 @@
-{ config, flake, lib, pkgs, ... }:
-let
-  # Tailscale 1.106.4 from a pinned newer nixpkgs (bean flakes-bsnz):
-  # 1.96.5 silently drops WireGuard handshakes from 1.106.x clients.
-  tailscalePkg = (import flake.inputs.nixpkgs-tailscale {
-    inherit (pkgs.stdenv.hostPlatform) system;
-    config = { };
-  }).tailscale;
-in
+{ config, lib, ... }:
 {
   services.tailscale = {
-    package = tailscalePkg;
     enable = true;
     openFirewall = true;
     authKeyFile = config.sops.secrets."headscale-bootstrap".path;

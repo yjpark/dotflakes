@@ -1,8 +1,8 @@
-{
-  flake,
-  config,
-  pkgs,
-  ...
+{ flake
+, config
+, pkgs
+, lib
+, ...
 }:
 {
   programs.jujutsu = {
@@ -74,7 +74,8 @@
       };
     };
   };
-  programs.jjui = {
+  # The jjui flake dropped x86_64-darwin builds; skip on unsupported systems.
+  programs.jjui = lib.mkIf (flake.inputs.jjui.packages ? ${pkgs.stdenv.hostPlatform.system}) {
     enable = true;
     package = flake.inputs.jjui.packages.${pkgs.stdenv.hostPlatform.system}.jjui;
     settings = {

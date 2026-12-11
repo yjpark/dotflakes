@@ -1,17 +1,28 @@
 ---
 # flakes-tzir
 title: 'flake: full input update (nixpkgs, home-manager, tools) and host rebuilds'
-status: todo
+status: in-progress
 type: task
+priority: normal
 created_at: 2026-12-11T16:02:14Z
-updated_at: 2026-12-11T16:02:14Z
+updated_at: 2026-12-11T17:15:48Z
 ---
 
 Run 'nix flake update' across all inputs (long overdue; main nixpkgs is pinned to April 2026) and rebuild/switch reachable hosts. Follow-up to flakes-bsnz (targeted tailscale 1.106.4 bump).
 
 ## Plan
-- [ ] Run 'mise run flake-update' (nix flake update) on a clean checkout
-- [ ] Review major input bumps (nixpkgs, home-manager, jig, kudo, llm-agents, sops-nix, nixvim) for breaking changes / removed options
-- [ ] If main nixpkgs now ships tailscale >= 1.106, remove the temporary nixpkgs-tailscale input from flake.nix and packs/nixos/host/tailscale.nix (flakes-bsnz)
-- [ ] Evaluate all NixOS host configs + homeConfigurations (yjpark@mbp on x86_64-darwin, yolo container)
-- [ ] Build and switch reachable hosts (p2, edger) and verify core services (tailscale/headscale, firewalld, incus, sops, home-manager, kudo)
+- [x] Run 'nix flake update' across all inputs
+- [x] Fix breaking changes from updated nixpkgs / home-manager / nixvim / Podman 6
+- [x] Remove temporary nixpkgs-tailscale pin (main nixpkgs is 27.05 with tailscale 1.106.4); drop solaar flake input for native programs.solaar
+- [x] Pin nixpkgs-darwin-intel to nixos-26.05 for Intel MBP (26.11 dropped x86_64-darwin)
+- [x] Evaluate all NixOS host configs (edger, p2, a13, hub) + homeConfigurations (yjpark@sora aarch64-darwin, yjpark@mbp x86_64-darwin)
+- [ ] Build and switch reachable hosts (edger, p2, a13, hub, sora) and verify core services
+
+## Migration notes
+- programs.solaar replaced Solaar-Flake (removed solaar input).
+- Podman 6: migrated registries.search/insecure to registries.settings (V2 registries.conf).
+- GNOME extensions: dropped pano, hibernate-status-button, panel-to-bottom (removed upstream).
+- Unfree: replaced per-module allowUnfreePredicate (overwritten by HM mergeConfig) with additive nixpkgs.config.allowUnfreePackages (+ discord-unwrapped, vim-plugin-AnsiEsc).
+- nixvim: set programs.nixvim.nixpkgs.useGlobalPackages = true (new nixvim defaults to false, ignoring host allowUnfreePackages).
+- Standalone HM (flake/home-configs.nix): instantiate pkgs with allowUnfreePackages so nixvim/unfree work on Darwin.
+- jjui / mdbook-beans: skip on x86_64-darwin (dropped upstream).

@@ -1,4 +1,4 @@
-{flake, pkgs, ...}: {
+{ flake, pkgs, lib, ... }: {
   home.packages = with pkgs; [
     # Most useful
     ripgrep # rg
@@ -7,7 +7,10 @@
     shadowenv
     omnix
     mdbook
-    flake.inputs.mdbook-beans.packages.${pkgs.stdenv.hostPlatform.system}.default
+  ] ++ lib.optional
+    (pkgs.stdenv.hostPlatform.system != "x86_64-darwin"
+      && flake.inputs.mdbook-beans.packages ? ${pkgs.stdenv.hostPlatform.system})
+    flake.inputs.mdbook-beans.packages.${pkgs.stdenv.hostPlatform.system}.default ++ [
 
     # Basic utils
     sd # sed alternative
@@ -25,7 +28,7 @@
     wget
     inetutils
     dig
-    doggo     # dig alternative
+    doggo # dig alternative
     # rustnet
 
     # Secret

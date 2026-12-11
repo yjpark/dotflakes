@@ -11,10 +11,8 @@
   inputs = {
     # Principle inputs (updated by `nix run .#update`)
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
-    # Temporary pin for tailscale 1.106.4 (fixes WireGuard handshake drop
-    # against 1.106.x macOS clients; bean flakes-bsnz). Drop once the main
-    # nixpkgs pin ships tailscale >= 1.106.
-    nixpkgs-tailscale.url = "github:NixOS/nixpkgs/a349d4b3ce421fa2a68b233bf13609665ebf0884";
+    # Last stable NixOS release supporting x86_64-darwin (dropped in 26.11; for Intel mbp).
+    nixpkgs-darwin-intel.url = "github:NixOS/nixpkgs/nixos-26.05";
     home-manager.url = "github:nix-community/home-manager";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
     flake-parts.url = "github:hercules-ci/flake-parts";
@@ -36,10 +34,6 @@
     nixvim.url = "github:nix-community/nixvim";
     nixvim.inputs.nixpkgs.follows = "nixpkgs";
     nixvim.inputs.flake-parts.follows = "flake-parts";
-
-    # https://github.com/Svenum/Solaar-Flake
-    solaar.url = "https://flakehub.com/f/Svenum/Solaar-Flake/*.tar.gz";
-    solaar.inputs.nixpkgs.follows = "nixpkgs";
 
     # AI Tools
     llm-agents.url = "github:numtide/llm-agents.nix";
