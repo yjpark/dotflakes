@@ -5,7 +5,14 @@ set -x fish_greeting ""
 set -x FLOX_SHELL fish
 set -x FLOX_PROMPT_DISABLE 1
 
-set -x RUSTC_WRAPPER sccache
+# sccache is OPT-IN (was default-on). For single-checkout incremental dev it's
+# near-useless — observed ~0.8% hit rate — while costing ~1GB of cache on a
+# disk-tight box and fighting cargo's own incremental compilation. Enable it where
+# it pays off (CI / frequent clean builds / many worktrees) with:
+#     set -Ux USE_SCCACHE 1
+if set -q USE_SCCACHE
+    set -x RUSTC_WRAPPER sccache
+end
 
 ~/.nix-profile/bin/shadowenv init fish | source
 
