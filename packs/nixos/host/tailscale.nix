@@ -1,4 +1,4 @@
-{ config, flake, lib, ... }:
+{ config, lib, ... }:
 {
   services.tailscale = {
     enable = true;
@@ -8,7 +8,7 @@
   };
 
   sops.secrets."headscale-bootstrap" = {
-    sopsFile = flake.inputs.self + /nixos/hosts/hub.yjpark.org/secrets/headscale-bootstrap.txt;
+    sopsFile = ../../../nixos/hosts/hub.yjpark.org/secrets/headscale-bootstrap.txt;
     format = "binary";
     key = "";
   };

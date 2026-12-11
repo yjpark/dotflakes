@@ -1,5 +1,5 @@
-{flake, ...}: {
+{ flake, ... }: {
   imports = [
-    (flake.inputs.self + /packs/nixos/common)
+    ../common
   ] ++ (flake.inputs.autowire.gatherImportsRecursively ./.);
 }

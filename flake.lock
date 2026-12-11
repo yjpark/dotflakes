@@ -546,11 +546,11 @@
         "nixpkgs": "nixpkgs_3"
       },
       "locked": {
-        "lastModified": 1792940741,
-        "narHash": "sha256-ULNBBNTgZfWYgaHXlGBBazpYx0HP4QEQGnDU/rdL+Io=",
+        "lastModified": 1796967254,
+        "narHash": "sha256-MRree/cdzm0R4a2inxUjW+ISKySaSCqKppbunUz3vSY=",
         "owner": "edger-dev",
         "repo": "jig",
-        "rev": "34746342aef6ca1e2e3f23f25557495ad4676b3d",
+        "rev": "be88a5ef0aafe58dbbbc96c799eae8ba8ae52bb9",
         "type": "github"
       },
       "original": {
