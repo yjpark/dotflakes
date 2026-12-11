@@ -5,17 +5,40 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-11T11:52:33Z
-updated_at: 2026-12-11T13:42:23Z
+updated_at: 2026-12-11T15:05:00Z
 ---
 
-Enroll YJ's MacBook Pro (currently reached via LAN IP 10.0.4.39 through diag-ssh) into the headscale mesh (https://headscale.yjpark.org, 100.127.0.0/16, MagicDNS *.yjpark.headscale) and manage its user environment with standalone Home Manager from this flake.
+Enroll YJ's MacBook Pro (Intel, macOS 15.8.3; reached via LAN IP 10.0.4.39 through diag-ssh) into the headscale mesh (https://headscale.yjpark.org, 100.127.0.0/16, MagicDNS *.yjpark.headscale) and manage its user environment with standalone Home Manager from this flake.
 
 Relates to [[flakes-hs7x]] (headscale rollout), [[flakes-uo8k]] (grant-based host diagnosis), and [[flakes-huje]] (diag-ssh).
 
-## Context
-- MBP currently has no NixOS system config; flake.nix already enables aarch64-darwin/x86_64-darwin, packs/home/common/options.nix sets /Users/<user> on Darwin, and packs/home/host/default.nix skips Linux-only modules.
-- Standalone Home Manager cannot manage root system daemons on macOS (only user LaunchAgents). tailscaled needs root for utun + MagicDNS.
-- Decision: use the official Tailscale macOS app (Network Extension) as the root service, configured against headscale; keep .flakes for user-level config. (Alternative if full system-level Nix management is later desired: add nix-darwin and run pkgs.tailscale as a launchd.daemons service.)
+## State
+_as of 2026-12-11 23:05 CST_
+state:       active — MBP enrolled as `mbp` (100.127.0.5), Home Manager `yjpark@mbp` deployed, ZeroTier moon active; WireGuard handshake blocked across versions
+where:       commits 260b44a, 6694d57, 5e81efe, b6140e7, 65e3f21, 8802ec9, 3f31a5a on `yjpark/main`
+next_action: finish testing Tailscale 1.96.5 on MBP (background build `b1ho9h66d` may still be running) to confirm the 1.96.5 vs 1.106.4 hypothesis
+open:        whether Nix tailscaled 1.96.5 on MBP completes a WireGuard handshake with edger (1.96.5); if not, suspect macOS 15.8.3 Intel NetworkExtension / headscale netmap
+
+## Handover
+- **Working**: `ssh edger` from `yolo` via `sudo diag-grant self` (runtime firewalld rule in `incus` zone + `diag-grant-self.conf` drop-in). On MBP, `yjpark@mbp` Home Manager is active (`~/.flakes`, CLI `nix run .#default`; binaries incl. `mtr`, `nmap`, `iperf3`). ZeroTier moon `0000007a6ad99c17` installed at `/Library/Application Support/ZeroTier/One/moons.d/` (`172.22.1.11` ONLINE). Passwordless sudo is enabled on both `edger` and `mbp` for their users.
+- **Access**: `diag-22221` (`yjpark@10.0.4.39` via `10.100.0.1:22221`, 2h grant until ~00:28 CST) reaches the MBP; `ssh edger` reaches `edger` (`yjpark`, fish login shell — wrap loops in `bash -lc`). From `edger`, hub admin works via `ssh -o IdentitiesOnly=yes -i ~/.ssh/hub-deploy-ed25519 root@100.127.0.1`.
+- **Established on headscale**: node `mbp` (ID 5, NodeKey `[QZYT6]`) is `online`, not expired, no duplicates. `edger ↔ hub` WireGuard works (both 1.96.5). MBP Tailscale.app **1.106.4** gets disco pongs (2ms direct to `edger:41641`) but **never completes a WireGuard handshake** (`LastHandshake` zero for all peers, `rx 0`).
+- **Packet captures**: MBP sends 1348-byte UDP packets every 5s to `10.0.4.2:41641` (vs 124/110-byte disco ping/pong). `edger`'s `enp37s0` **receives** them (and raw 1348-byte test UDP packets arrive fine), but `edger`'s `tailscaled` **1.96.5** drops them without replying. Clash Verge TUN was turned off (`utun1024` gone), macOS firewall off, clocks in sync, no proxies.
+- **In flight at wrap-up**: on MBP, `nix build --inputs-from ~/.flakes nixpkgs#tailscale` (1.96.5) was running in background task `b1ho9h66d`. A single-use 1h preauth key was minted on hub (~22:47 CST, expires ~23:47 CST if unused). At 23:05 CST `diag-22221` timed out during banner exchange — check if the MBP is awake.
+- **Next steps**:
+  1. Check `b1ho9h66d` / `pgrep -fl nix` on MBP (`diag-22221`, renew via `sudo diag-ssh yjpark@10.0.4.39 2h` on `edger` if expired).
+  2. Once built (`<store-path>`), run: `sudo <store-path>/bin/tailscaled --tun=userspace-networking --socks5-server=localhost:11080 --state=/tmp/ts196.state --socket=/tmp/ts196.sock --port=41642 --statedir=/tmp/ts196 &`
+  3. `sudo <store-path>/bin/tailscale --socket=/tmp/ts196.sock up --login-server=https://headscale.yjpark.org --auth-key=<fresh-key> --hostname=mbp-ts196 --accept-dns=false`
+  4. Check `tailscale --socket=/tmp/ts196.sock status --json` (`LastHandshake` on `edger`) and `curl --socks5-hostname localhost:11080 -m 5 telnet://100.127.0.2:22` (expect `SSH-2.0-OpenSSH...`).
+  5. Clean up: kill test tailscaled, `rm -rf /tmp/ts196*`, delete `mbp-ts196` on hub (`headscale nodes delete -i <id>`), expire preauth key.
+
+## Stages
+### 2026-12-11 23:05 CST · implement + diagnose
+done:     MBP Home Manager (`yjpark@mbp`) + mtr/nmap/iperf3 deployed; ZeroTier moon configured; `diag-grant self` + optional `allow` shipped (with `--zone=incus` fix); host diag tools shipped; packet captures isolated Tailscale drop to `edger` 1.96.5 dropping MBP 1.106.4 handshakes.
+decided:  Use official Tailscale.app on macOS + standalone Home Manager (no nix-darwin for now); `diag-grant self` uses runtime firewalld rich rule on `incus` + container SSH drop-in; test 1.96.5 in userspace mode on MBP to isolate version gap.
+ruled out: Clash TUN conflict (TUN off, still `rx 0`); headscale expired/duplicate node (clean); host firewall on `edger` port 22 for mesh peers (`edger ↔ hub` works); kudo for interactive diag (approval UI unstable).
+where:    mixins/home/hosts/mbp.nix, packs/nixos/host/packages/diag.nix, mixins/nixos/services/diag-grants/{diag-grant,diag-ssh}.bash; background build `b1ho9h66d`.
+session:  84c93699-2295-4bf6-9c69-7a8b184da8da
 
 ## Plan / Spec
 1. Enroll MBP into headscale (manual one-time bootstrap on the MBP):
@@ -36,33 +59,21 @@ Relates to [[flakes-hs7x]] (headscale rollout), [[flakes-uo8k]] (grant-based hos
    - Until then, diag-ssh remains the working path for the MBP.
 
 ## Verification
-- [ ] MBP enrolled and visible in 'headscale nodes list' on hub with a 100.127.0.x IP
-- [ ] MagicDNS resolution + SSH from yolo container to yjpark@<mbp>.yjpark.headscale (once granted)
+- [x] MBP enrolled and visible in 'headscale nodes list' on hub with a 100.127.0.x IP (`mbp`, 100.127.0.5)
+- [ ] MagicDNS resolution + SSH from yolo container to yjpark@mbp.yjpark.headscale (blocked on WireGuard handshake issue)
 - [x] Home Manager 'yjpark@mbp' evaluates and activates on x86_64-darwin (Intel MBP, macOS 15.8.3; deployed via diag-ssh)
 - [ ] Expire the temporary MBP preauth key on hub after enrollment
 
 ## Progress (2026-12-11)
-- MBP enrolled in headscale as `yjpark-mbp` (`100.127.0.5`, macOS). MagicDNS `yjpark-mbp.yjpark.headscale` resolves from the yolo container.
+- MBP enrolled in headscale as `mbp` (`100.127.0.5`, macOS). MagicDNS `mbp.yjpark.headscale` resolves from the yolo container.
 - Tailscale.app standalone zip installed; CLI is available at `/usr/local/bin/tailscale` (interactive shell) and `/Applications/Tailscale.app/Contents/MacOS/Tailscale`.
 - Active diag-ssh grant from edger: `yjpark@10.0.4.39` via `10.100.0.1:22221` (`diag-22221` in yolo).
 
 ## Blocker found during verification
 - Mesh WireGuard data plane on the MBP is not passing traffic: `tailscale status` shows `tx >0 rx 0` for ALL peers (both edger and hub), and TCP to mesh IPs (`100.127.0.1:22`, `100.127.0.2:22`) times out, while `tailscale ping` (disco) succeeds and container -> `100.127.0.5:22` times out.
 - MBP routing table correctly sends `100.64/10` to Tailscale's `utun9`, and macOS Application Firewall is disabled.
-- Prime suspect: Clash Verge (`verge-mihomo`) TUN mode (`utun1024`, `198.18.0.1`, prefix routes `1/8`, `2/7`, `4/6`, `8/5`, `16/4`, `32/3`...) and/or ZeroTier running concurrently, interfering with Tailscale's Network Extension UDP traffic.
-- Next check: temporarily disable Clash Verge TUN mode (or quit ZeroTier) on the MBP and verify `rx` counters increase / `nc -vz 100.127.0.1 22` succeeds.
+- Clash Verge TUN mode was disabled and `utun1024` disappeared, but `rx 0` persisted; packet captures on both ends then showed `edger` 1.96.5 dropping the MBP 1.106.4 handshake packets.
 
 ## Progress (2026-12-11 — .flakes)
-- Added `mixins/home/hosts/mbp.nix` (headless host mixin; `home-configs.nix` auto-generates `yjpark@mbp`, `activate-home.nix` matches `hostname -s = mbp`).
-- Verified `nix eval` of `.#legacyPackages.aarch64-darwin.homeConfigurations."yjpark@mbp"` (/Users/yjpark, 102 packages) and `activationPackage.drvPath`; formatted with `nix fmt`.
-- Requested kudo job `1796991514676-2304649-49` on edger to list headscale nodes on hub for renaming `yjpark-mbp` -> `mbp` (pending approval at time of writing).
-
-## Deployment (2026-12-11)
-- Pulled `260b44a` into `/Users/yjpark/.flakes` on the MBP via the renewed `diag-ssh` grant and ran `nix run .#default`.
-- `yjpark@mbp` activated successfully; fish, starship, kitty, alacritty, nvim, jj, beans are in `~/.nix-profile/bin/` (Zed installed under Home Manager Apps).
-- Note: existing `/Users/yjpark/.ssh/config` matched the Home Manager target and was left untouched by activation.
-
-## ZeroTier moon & Tailscale debugging (2026-12-11)
-- ZeroTier on MBP: installed `packs/nixos/host/zerotier/0000007a6ad99c17.moon` into `/Library/Application Support/ZeroTier/One/moons.d/` and restarted `com.zerotier.one`. Moon root `47.104.160.83:9993` active (`listmoons` waiting=false); node `de2bea9b01` ONLINE on `yjpark` (`172.22.1.11`). `/etc/hosts` on the MBP already had the `*.yjpark.zerotier` names. Note: passwordless sudo enabled on MBP for yjpark.
-- Headscale data plane still blocked: restarted the macOS Tailscale Network Extension, disabled Clash Verge TUN (`utun1024` gone), macOS firewall off, clocks in sync, no system proxies. `LastHandshake` is zero for all peers.
-- MBP packet capture (`udp port 41641`): `edger` (`10.0.4.2:41641`) answers 124-byte disco pings from the MBP in ~3ms (110-byte pong), but drops/ignores the MBP's 1348-byte handshake packets. Next step: check/restart `tailscaled` on `edger` (NixOS tailscale 1.96.5 vs MBP 1.106.4).
+- Added `mixins/home/hosts/mbp.nix` (`home-configs.nix` auto-generates `yjpark@mbp`, `activate-home.nix` matches `hostname -s = mbp`).
+- Activated `yjpark@mbp` on the MBP (`/Users/yjpark`, 102 packages + mtr/nmap/iperf3). Existing `/Users/yjpark/.ssh/config` matched the Home Manager target and was left untouched.
