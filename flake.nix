@@ -11,6 +11,10 @@
   inputs = {
     # Principle inputs (updated by `nix run .#update`)
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
+    # Temporary pin for tailscale 1.106.4 (fixes WireGuard handshake drop
+    # against 1.106.x macOS clients; bean flakes-bsnz). Drop once the main
+    # nixpkgs pin ships tailscale >= 1.106.
+    nixpkgs-tailscale.url = "github:NixOS/nixpkgs/a349d4b3ce421fa2a68b233bf13609665ebf0884";
     home-manager.url = "github:nix-community/home-manager";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
     flake-parts.url = "github:hercules-ci/flake-parts";
