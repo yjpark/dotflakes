@@ -1,4 +1,3 @@
-
 [cmd_duration]
 format = "[$duration]($style)"
 min_time = 0
@@ -18,3 +17,4 @@ variable = "FLOX_PROMPT_ENVIRONMENTS"
 
 [nix_shell]
 format = "[$symbol$state$name]($style)"
+

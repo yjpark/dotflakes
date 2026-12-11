@@ -1,0 +1,33 @@
+"$schema" = 'https://starship.rs/config-schema.json'
+
+format = """
+[](seg1_bg)\
+$os\
+$username\
+$hostname\
+${custom.incus}\
+[](bg:seg2_bg fg:seg1_bg)\
+$directory\
+[](fg:seg2_bg bg:seg3_bg)\
+$git_branch\
+$git_status\
+[](fg:seg3_bg bg:seg4_bg)\
+$c\
+$cpp\
+$rust\
+$golang\
+$nodejs\
+$php\
+$java\
+$kotlin\
+$haskell\
+$python\
+[](fg:seg4_bg bg:seg5_bg)\
+$docker_context\
+$conda\
+$pixi\
+[](fg:seg5_bg bg:seg6_bg)\
+$time\
+[ ](fg:seg6_bg)\
+$nix_shell\
+$line_break$character"""

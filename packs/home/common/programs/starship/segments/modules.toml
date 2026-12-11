@@ -1,0 +1,154 @@
+[os]
+disabled = false
+style = "bg:seg1_bg fg:seg1_fg"
+
+[os.symbols]
+Windows = "󰍲"
+Ubuntu = "󰕈"
+SUSE = ""
+Raspbian = "󰐿"
+Mint = "󰣭"
+Macos = "󰀵"
+Manjaro = ""
+Linux = "󰌽"
+Gentoo = "󰣨"
+Fedora = "󰣛"
+Alpine = ""
+Amazon = ""
+Android = ""
+Arch = "󰣇"
+Artix = "󰣇"
+EndeavourOS = ""
+CentOS = ""
+Debian = "󰣚"
+Redhat = "󱄛"
+RedHatEnterprise = "󱄛"
+Pop = ""
+
+[username]
+show_always = false
+style_user = "bg:seg1_bg fg:seg1_fg"
+style_root = "bg:seg1_bg fg:seg1_fg"
+format = '[ $user ]($style)'
+
+[hostname]
+# Always show — hosts AND containers are mixed heavily now, and shells inside
+# containers are local shells too (ssh_only would hide it there).
+ssh_only = false
+style = "bg:seg1_bg fg:seg1_fg bold"
+format = '[ $hostname ]($style)'
+
+[custom.incus]
+# No native starship/incus module; systemd-detect-virt reports incus
+# containers as "lxc", which is misleading; the agent mounts /dev/incus in
+# incus containers, so label those explicitly.
+# The host stamps /etc/incus-hostname when pushing agent identity;
+# without the stamp (host not switched yet) it degrades to ?.
+when = "test -d /dev/incus"
+command = "cat /etc/incus-hostname 2>/dev/null || printf '?'"
+symbol = "⬢"
+style = "bg:seg1_bg fg:seg1_fg"
+format = "[ $symbol $output ]($style)"
+
+[directory]
+style = "fg:seg2_fg bg:seg2_bg"
+format = "[ $path ]($style)"
+truncation_length = 3
+truncation_symbol = "…/"
+
+[directory.substitutions]
+"Documents" = "󰈙 "
+"Downloads" = " "
+"Music" = "󰝚 "
+"Pictures" = " "
+"Developer" = "󰲋 "
+
+[git_branch]
+symbol = ""
+style = "bg:seg3_bg"
+format = '[[ $symbol $branch ](fg:seg3_fg bg:seg3_bg)]($style)'
+
+[git_status]
+style = "bg:seg3_bg"
+format = '[[($all_status$ahead_behind )](fg:seg3_fg bg:seg3_bg)]($style)'
+
+[nodejs]
+symbol = ""
+style = "bg:seg4_bg"
+format = '[[ $symbol( $version) ](fg:seg4_fg bg:seg4_bg)]($style)'
+
+[c]
+symbol = " "
+style = "bg:seg4_bg"
+format = '[[ $symbol( $version) ](fg:seg4_fg bg:seg4_bg)]($style)'
+
+[cpp]
+symbol = " "
+style = "bg:seg4_bg"
+format = '[[ $symbol( $version) ](fg:seg4_fg bg:seg4_bg)]($style)'
+
+[rust]
+symbol = ""
+style = "bg:seg4_bg"
+format = '[[ $symbol( $version) ](fg:seg4_fg bg:seg4_bg)]($style)'
+
+[golang]
+symbol = ""
+style = "bg:seg4_bg"
+format = '[[ $symbol( $version) ](fg:seg4_fg bg:seg4_bg)]($style)'
+
+[php]
+symbol = ""
+style = "bg:seg4_bg"
+format = '[[ $symbol( $version) ](fg:seg4_fg bg:seg4_bg)]($style)'
+
+[java]
+symbol = ""
+style = "bg:seg4_bg"
+format = '[[ $symbol( $version) ](fg:seg4_fg bg:seg4_bg)]($style)'
+
+[kotlin]
+symbol = ""
+style = "bg:seg4_bg"
+format = '[[ $symbol( $version) ](fg:seg4_fg bg:seg4_bg)]($style)'
+
+[haskell]
+symbol = ""
+style = "bg:seg4_bg"
+format = '[[ $symbol( $version) ](fg:seg4_fg bg:seg4_bg)]($style)'
+
+[python]
+symbol = ""
+style = "bg:seg4_bg"
+format = '[[ $symbol( $version) ](fg:seg4_fg bg:seg4_bg)]($style)'
+
+[docker_context]
+symbol = ""
+style = "bg:seg5_bg"
+format = '[[ $symbol( $context) ](fg:seg5_fg bg:seg5_bg)]($style)'
+
+[conda]
+style = "bg:seg5_bg"
+format = '[[ $symbol( $environment) ](fg:seg5_fg bg:seg5_bg)]($style)'
+
+[pixi]
+style = "bg:seg5_bg"
+format = '[[ $symbol( $version)( $environment) ](fg:seg5_fg bg:seg5_bg)]($style)'
+
+[time]
+disabled = false
+time_format = "%R"
+style = "bg:seg6_bg"
+format = '[[  $time ](fg:seg6_fg bg:seg6_bg)]($style)'
+
+[line_break]
+disabled = false
+
+[character]
+disabled = false
+success_symbol = '[](bold fg:char_ok)'
+error_symbol = '[](bold fg:char_err)'
+vimcmd_symbol = '[](bold fg:char_ok)'
+vimcmd_replace_one_symbol = '[](bold fg:char_replace)'
+vimcmd_replace_symbol = '[](bold fg:char_replace)'
+vimcmd_visual_symbol = '[](bold fg:char_visual)'

@@ -1,2 +1,1 @@
-right_format = "$cmd_duration ${env_var}${custom.shadowenv}"
-
+right_format = "$cmd_duration"
