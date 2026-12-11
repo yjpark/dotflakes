@@ -1,37 +1,29 @@
 ---
 # flakes-46vk
-title: 'mac: bootstrap new Mac mini with nix-darwin and Home Manager'
+title: 'sora: bootstrap Mac mini with nix-darwin and Home Manager'
 status: todo
 type: feature
 priority: normal
 created_at: 2026-12-11T15:20:52Z
-updated_at: 2026-12-11T15:24:31Z
+updated_at: 2026-12-11T15:26:41Z
 ---
 
-Set up YJ's new Mac mini declaratively using nix-darwin integrated with Home Manager, reusing the existing Home Manager packs. Planning only — do not implement until the hostname is chosen and the design is confirmed.
+Set up YJ's new Mac mini declaratively using nix-darwin integrated with Home Manager, reusing the existing Home Manager packs. Planning only — hostname chosen ('sora', 空); do not implement until the design is confirmed.
 
 Relates to [[flakes-z6d6]] (MBP standalone Home Manager + Tailscale findings), [[flakes-84s2]] (diag-grant), and [[flakes-hs7x]] (headscale mesh).
 
-## Open decision: hostname (do NOT use 'macmini')
+## Hostname (decided)
 Avoid hardware-model names (e.g. 'macmini', 'mbp') so a second Mac mini or a hardware replacement doesn't force awkward names. Keep the existing names (edger, pc, mbp, a13, g1, p2, hub) unchanged.
 
-Candidate schemes (short, easy to remember):
-1. Role/location names (great for stationary desktops): 'studio', 'lab', 'den', 'office', 'media'. A second Mac mini gets 'lab' or 'media'.
-2. Single-theme codenames (3–6 letters, survive hardware upgrades):
-   - Fruits/plants: 'yuzu', 'fig', 'plum', 'kiwi', 'acorn', 'cedar', 'maple'
-   - Stars/moons: 'vega', 'rigel', 'titan', 'europa', 'io'
-   - Short nature/pinyin words: 'yun', 'feng', 'xing', 'yue', 'lin'
-DECIDED (2026-12-11): Use single-theme codenames from Japanese words in plain ASCII romaji (3–7 lowercase letters, no macrons/hyphens; avoid English homographs like 'take' and ambiguous long-vowel spellings). Record the Japanese word/meaning alongside the hardware model in the host module.
-
-Shortlist for the Mac mini: 'sora' (空, sky), 'kaede' (楓, maple), 'kaze' (風, wind), 'hotaru' (蛍, firefly), 'sakura' (桜, cherry blossom). Final name TBD by YJ.
+DECIDED (2026-12-11): **`sora`** (空, "sky") — Japanese romaji codename theme (3–7 lowercase ASCII letters, no macrons/hyphens; avoid English homographs like 'take' and ambiguous long-vowel spellings). Record the Japanese word/meaning alongside the hardware model in `darwin/hosts/sora.nix`.
 
 ## Architecture / Spec
 1. Flake wiring:
    - Add nix-darwin input to flake.nix: nix-darwin.url = "github:nix-darwin/nix-darwin/master"; nix-darwin.inputs.nixpkgs.follows = "nixpkgs".
-   - Add flake/darwin-configs.nix (mirroring flake/nixos-configs.nix and flake/home-configs.nix) exposing darwinConfigurations.<host>, with per-host modules under darwin/hosts/<host>.nix (or mixins/darwin/) and shared system config under packs/darwin/.
+   - Add flake/darwin-configs.nix (mirroring flake/nixos-configs.nix and flake/home-configs.nix) exposing darwinConfigurations.sora, with per-host modules under darwin/hosts/sora.nix (or mixins/darwin/) and shared system config under packs/darwin/.
    - Integrate Home Manager via inputs.home-manager.darwinModules.home-manager so the Mac mini reuses home/yjpark.nix / home/yjpark-cli.nix.
    - Add packs/home/darwin/ (alongside packs/home/gui/linux/) for macOS GUI app configs (e.g. ~/Library/Application Support/<app>/, Darwin-only packages).
-   - Add mise task _switch-darwin (darwin-rebuild build + switch --flake .#<host>) and update activate-home / AGENTS.md.
+   - Add mise task _switch-darwin (darwin-rebuild build + switch --flake .#sora) and update activate-home / AGENTS.md.
 
 2. System configuration via nix-darwin:
    - macOS defaults (system.defaults): Dock, Finder (show extensions/path bar), keyboard repeat rate, trackpad, screenshot directory, appearance.
@@ -45,8 +37,8 @@ Shortlist for the Mac mini: 'sora' (空, sky), 'kaede' (楓, maple), 'kaze' (風
    - diag-grant on macOS: stage yjpark-grants-akc + /etc/ssh/sshd_config Match block (nix-darwin programs.sshd / openssh options where available), storing grant state under a root-owned /var/db/diag-grants with a boot-time cleanup since macOS /var/run persists across reboots.
 
 ## Verification
-- [ ] Hostname chosen and recorded
-- [ ] nix build .#darwinConfigurations.<host>.system succeeds on the Mac mini
+- [x] Hostname chosen and recorded (`sora`)
+- [ ] nix build .#darwinConfigurations.sora.system succeeds on the Mac mini
 - [ ] darwin-rebuild switch activates system + Home Manager generation cleanly
 - [ ] Headscale enrollment, MagicDNS, and diag-grant / diag-ssh access from yolo container verified
 - [ ] ZeroTier moon + *.yjpark.zerotier resolution verified
