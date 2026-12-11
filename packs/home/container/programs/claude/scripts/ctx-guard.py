@@ -31,6 +31,19 @@ CTX_GUARD_PING_MAX_IDLE_SEC (1800: below WARN, stop pinging after this much user
 Every ping is a visible turn, so the window is deliberately short: past ~30 min away the chance of a
 return is low and the pings are pure transcript noise. Set it to 0 (or PING_TOKENS above WARN) to
 turn them off entirely.
+
+Keep mode (bean flakes-4bmi, 7 Dec 2026), for work that needs a big context: the `/ctx-keep` skill turns it
+on for this session, `/ctx-auto` back off (the prompt hook catches the command, and the skill runs
+`ctx-guard.py set keep|auto` with $CLAUDE_CODE_SESSION_ID), or launch with CTX_GUARD_KEEP=1.
+While on: no warnings, no auto wrap-up, no "prefer /clear" nag; pings run for CTX_GUARD_KEEP_IDLE_SEC
+(3600) of idle time, and a tracked session at >= WARN gets ONE quiet checkpoint per idle episode at IDLE
+s (State of the touched cases rewritten, no stage note, nothing marked wrapped). Then the cache goes cold.
+
+Sparse mode, for sessions used in short bursts with long idle gaps where a keep-warm ping is pure noise:
+the `/ctx-sparse` skill turns it on (same prompt-hook + `ctx-guard.py set` mechanism), `/ctx-auto` back off,
+or launch with CTX_GUARD_SPARSE=1. While on: no keep-warm pings at all, no warnings, no auto wrap-up; the
+cache goes cold between uses, and the statusline carries a quiet `💤 ctx Nk · sparse` segment (coloured
+at WARN/HARD) instead of waking the model.
 """
 
 import json
@@ -57,6 +70,13 @@ IDLE = _int("CTX_GUARD_IDLE_SEC", 900)
 # (~0.05x input), a cold return is a rewrite (~1.25x), so ~25 pings (~100 min) break even.
 PING_TOKENS = _int("CTX_GUARD_PING_TOKENS", 50_000)
 PING_MAX_IDLE = _int("CTX_GUARD_PING_MAX_IDLE_SEC", 1800)
+KEEP_IDLE = _int("CTX_GUARD_KEEP_IDLE_SEC", 3600)
+KEEP_DEFAULT = os.environ.get("CTX_GUARD_KEEP") == "1"
+SPARSE_DEFAULT = os.environ.get("CTX_GUARD_SPARSE") == "1"
+# The /ctx-keep, /ctx-sparse and /ctx-auto skills. The prompt hook catches the command itself (raw
+# `/ctx-sparse` or the expanded `<command-name>/ctx-sparse`), so the switch holds before the skill's own
+# turn; the skill then runs `ctx-guard.py set keep|sparse|auto` as the belt-and-braces path.
+MODE_MARK = re.compile(r"(?:^|<command-name>)\s*/ctx-(keep|sparse|auto)\b")
 REARM_GROWTH = 30_000  # after a wrap-up, arm again only once the context grew this much
 TAG = "[ctx-guard]"
 
@@ -144,11 +164,28 @@ def is_own_wake(prompt):
     return p.startswith(TAG) or (TAG in p and ("<task-notification>" in p or "Stop hook" in p))
 
 
+def is_keep(st):
+    return st.get("keep", KEEP_DEFAULT)
+
+
+def is_sparse(st):
+    return st.get("sparse", SPARSE_DEFAULT)
+
+
 def mode_prompt(data):
-    if is_own_wake(data.get("prompt") or ""):  # our own wake is not the user coming back
+    prompt = data.get("prompt") or ""
+    if is_own_wake(prompt):  # our own wake is not the user coming back
         return
     sid = data.get("session_id")
     st = load(sid)
+    marks = MODE_MARK.findall(prompt)
+    toggled = None
+    if marks:
+        toggled = marks[-1].lower()
+        st["keep"] = toggled == "keep"
+        st["sparse"] = toggled == "sparse"
+        if toggled in ("keep", "sparse"):
+            st["wrapped"] = False  # a wrapped session switched to a quiet mode pings again
     st["last_user_ts"] = time.time()
     # The user is back: retire the watcher the previous Stop started, or it wakes the model ~PING s
     # later in the middle of this turn (seen 30 Nov: pings landed mid-task and cut it short).
@@ -160,7 +197,19 @@ def mode_prompt(data):
     st["tracker"] = tracked = has_tracker(data.get("cwd"))
     level = 2 if ctx >= HARD else 1 if ctx >= WARN else 0
     msg = None
-    if level > st.get("warned", 0):
+    if toggled is not None:
+        if toggled == "keep":
+            msg = (f"ctx-guard: keep mode ON ({kfmt(ctx)}). No warnings or auto wrap-up; idle keep-warm for "
+                   f"{KEEP_IDLE // 60} min with one quiet State checkpoint at {IDLE // 60} min. /ctx-auto turns it off.")
+        elif toggled == "sparse":
+            msg = (f"ctx-guard: sparse mode ON ({kfmt(ctx)}). No keep-warm pings, warnings or auto wrap-up; "
+                   "the cache goes cold between uses. /ctx-auto turns it off.")
+        else:
+            msg = f"ctx-guard: keep/sparse mode OFF ({kfmt(ctx)}). Back to warnings and the auto wrap-up."
+        st["warned"] = level if toggled == "auto" else st.get("warned", 0)
+    elif is_keep(st) or is_sparse(st):
+        pass
+    elif level > st.get("warned", 0):
         st["warned"] = level
         if not tracked:
             msg = (f"ctx-guard: context is {kfmt(ctx)} tokens (>= {kfmt(HARD if level == 2 else WARN)}). "
@@ -199,7 +248,13 @@ def mode_stop(data):
         st.pop("ping_ts", None)
     st["tracker"] = tracked = has_tracker(data.get("cwd"))
     save(sid, st)
-    if ctx < PING_TOKENS or st.get("wrapped") or PING_MAX_IDLE <= 0:
+    if ctx < PING_TOKENS or st.get("wrapped"):
+        return 0
+    if is_sparse(st):
+        return 0  # sparse: no pings and no wrap-up; the cache goes cold between uses
+    if is_keep(st):
+        return keep_watch(sid, gen, ctx, tracked, st["last_user_ts"])
+    if PING_MAX_IDLE <= 0:
         return 0
     # big: wrap up at IDLE; smaller: ping until PING_MAX_IDLE, then stop quietly. With no tracker there is
     # nothing to hand off into, so a big session pings for IDLE and then stops quietly as well.
@@ -224,9 +279,7 @@ def mode_stop(data):
                 st.pop("ping_ts", None)
                 save(sid, st)
             return 0  # let the cache go cold; a rewrite under WARN is cheaper than pinging on
-        # Only a tracked session at or above WARN wraps up; below WARN the pings run to PING_MAX_IDLE
-        # and then the cache is let go (before this gate, every session above PING_TOKENS wrapped at IDLE).
-        if big and idle >= IDLE:
+        if big and idle >= IDLE:  # only a tracked session at >= WARN wraps up; smaller ones just ping
             st["wrapped"] = True
             st["wrap_ctx"] = ctx
             save(sid, st)
@@ -249,9 +302,65 @@ def mode_stop(data):
         return 2
 
 
+def keep_watch(sid, gen, ctx, tracked, idle0):
+    """Keep mode: ping for KEEP_IDLE, one quiet checkpoint at IDLE (big + tracked), then go cold."""
+    limit = KEEP_IDLE
+    if limit <= 0:
+        return 0
+    want_ckpt = ctx >= WARN and tracked
+    while True:
+        st = load(sid)
+        ckpt_due = want_ckpt and st.get("ckpt_idle0") != idle0
+        target = idle0 + IDLE if ckpt_due and time.time() < idle0 + IDLE else idle0 + limit
+        wait = min(PING, target - time.time())
+        if wait > 0:
+            time.sleep(wait)
+        st = load(sid)
+        if (st.get("gen") != gen or st.get("last_user_ts") != idle0 or not is_keep(st)):
+            return 0  # a newer prompt/turn retired this watcher, or keep was switched off
+        idle = time.time() - idle0
+        if idle >= limit or st.get("pings", 0) >= limit // max(1, PING) + 1:
+            st.pop("ping_ts", None)
+            save(sid, st)
+            return 0  # window over: let it go cold, State was checkpointed
+        if ckpt_due and idle >= IDLE:
+            st["ckpt_idle0"] = idle0
+            st["ckpt_ts"] = time.time()
+            save(sid, st)
+            sys.stderr.write(
+                f"{TAG} CHECKPOINT (keep mode). The user has been idle {round(idle / 60)} minutes in a "
+                f"~{kfmt(ctx)}-token session they chose to keep. Without asking anything, rewrite the `## State` "
+                "of every case (bean or case kino) this session changed whose State is older than the change, "
+                "then commit and push only those files. No stage note, no handoff, no /clear advice, keep working "
+                "state as is. If nothing changed, do nothing. Then reply with exactly '.'\n")
+            return 2
+        st["pings"] = st.get("pings", 0) + 1
+        st["ping_ts"] = time.time()
+        st["ping_limit"] = limit
+        st["ping_idle0"] = idle0
+        save(sid, st)
+        sys.stderr.write(
+            f"{TAG} keep-warm ping (keep mode, idle {round(idle / 60)} of {limit // 60} min, context {kfmt(ctx)}). "
+            "If your last turn stopped before the user's latest request was done, finish it now. "
+            "Otherwise reply with exactly '.' and nothing else, and call no tool.\n")
+        return 2
+
+
 def mode_statusline(data):
     st = load(data.get("session_id"))
     ctx = st.get("ctx", 0)
+    if is_sparse(st):
+        # Informative but silent: no pings, no warnings, no wrap-up; the colour still tracks size.
+        color = "1;97;41" if ctx >= HARD else "1;30;43" if ctx >= WARN else "2;36"
+        sys.stdout.write(f"\x1b[{color}m 💤 ctx {kfmt(ctx)} · sparse \x1b[0m")
+        return
+    if is_keep(st):
+        seg = f" 🔒 ctx {kfmt(ctx)} · keep"
+        idle0 = st.get("last_user_ts", 0)
+        if st.get("ping_ts") and idle0 and time.time() - idle0 < st.get("ping_limit", KEEP_IDLE):
+            seg += f" · warm {st.get('pings', 0)} (stops at {max(1, round(KEEP_IDLE / 60))}m)"
+        sys.stdout.write(f"\x1b[1;30;46m{seg} \x1b[0m" if ctx >= WARN else f"\x1b[2;36m{seg} \x1b[0m")
+        return
     if ctx < WARN:
         # Below WARN the only thing running is the keep-warm ping: show it here, where it costs no
         # turn, instead of leaving the transcript to be the only place it is visible.
@@ -274,7 +383,34 @@ def mode_statusline(data):
     sys.stdout.write(seg)
 
 
+def mode_set(value):
+    """`ctx-guard.py set keep|sparse|auto [session_id]`: called by the mode skills."""
+    sid = (sys.argv[3] if len(sys.argv) > 3 else "") or os.environ.get("CLAUDE_CODE_SESSION_ID", "")
+    if value not in ("keep", "sparse", "auto") or not sid:
+        print("usage: ctx-guard.py set keep|sparse|auto [session_id]  (session id from $CLAUDE_CODE_SESSION_ID)")
+        return 1
+    st = load(sid)
+    st["keep"] = value == "keep"
+    st["sparse"] = value == "sparse"
+    if value in ("keep", "sparse"):
+        st["wrapped"] = False
+    save(sid, st)
+    ctx = st.get("ctx", 0)
+    if value == "keep":
+        print(f"ctx-guard: keep mode ON for this session (context {kfmt(ctx)}). No warnings or auto wrap-up; "
+              f"idle keep-warm {KEEP_IDLE // 60} min, one quiet State checkpoint at {IDLE // 60} min.")
+    elif value == "sparse":
+        print(f"ctx-guard: sparse mode ON for this session (context {kfmt(ctx)}). No keep-warm pings, warnings "
+              "or auto wrap-up; the cache goes cold between uses.")
+    else:
+        print(f"ctx-guard: keep/sparse mode OFF for this session (context {kfmt(ctx)}). Warnings and the auto "
+              "wrap-up are back.")
+    return 0
+
+
 def main():
+    if len(sys.argv) >= 3 and sys.argv[1] == "set":
+        return mode_set(sys.argv[2])
     if os.environ.get("CTX_GUARD") == "0" or len(sys.argv) < 2:
         return 0
     try:
