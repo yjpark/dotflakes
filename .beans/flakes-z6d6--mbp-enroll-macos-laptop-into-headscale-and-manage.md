@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-11T11:52:33Z
-updated_at: 2026-12-11T15:10:54Z
+updated_at: 2026-12-11T15:11:06Z
 ---
 
 Enroll YJ's MacBook Pro (Intel, macOS 15.8.3; reached via LAN IP 10.0.4.39 through diag-ssh) into the headscale mesh (https://headscale.yjpark.org, 100.127.0.0/16, MagicDNS *.yjpark.headscale) and manage its user environment with standalone Home Manager from this flake.
@@ -24,7 +24,7 @@ open:        whether Nix tailscaled 1.96.5 on MBP completes a WireGuard handshak
 - **Access**: `diag-22221` (`yjpark@10.0.4.39` via `10.100.0.1:22221`, 2h grant until ~00:28 CST) reaches the MBP; `ssh edger` reaches `edger` (`yjpark`, fish login shell — wrap loops in `bash -lc`). From `edger`, hub admin works via `ssh -o IdentitiesOnly=yes -i ~/.ssh/hub-deploy-ed25519 root@100.127.0.1`.
 - **Established on headscale**: node `mbp` (ID 5, NodeKey `[QZYT6]`) is `online`, not expired, no duplicates. `edger ↔ hub` WireGuard works (both 1.96.5). MBP Tailscale.app **1.106.4** gets disco pongs (2ms direct to `edger:41641`) but **never completes a WireGuard handshake** (`LastHandshake` zero for all peers, `rx 0`).
 - **Packet captures**: MBP sends 1348-byte UDP packets every 5s to `10.0.4.2:41641` (vs 124/110-byte disco ping/pong). `edger`'s `enp37s0` **receives** them (and raw 1348-byte test UDP packets arrive fine), but `edger`'s `tailscaled` **1.96.5** drops them without replying. Clash Verge TUN was turned off (`utun1024` gone), macOS firewall off, clocks in sync, no proxies.
-- **In flight at wrap-up**: on MBP, `nix build --inputs-from ~/.flakes nixpkgs#tailscale` (1.96.5) was running in background task `b1ho9h66d`. A single-use 1h preauth key was minted on hub (~22:47 CST, expires ~23:47 CST if unused). At 23:05 CST `diag-22221` timed out during banner exchange — check if the MBP is awake.
+- **Build ready**: flake Tailscale 1.96.5 is already in the MBP Nix store at `/nix/store/3j68af9674lx2i8w001kx6fw85ssqv1n-tailscale-1.96.5` (fetched from cache.nixos.org just before the MBP slept). A single-use 1h preauth key was minted on hub (~22:47 CST, expires ~23:47 CST if unused). At 23:05 CST `diag-22221` timed out during banner exchange — check if the MBP is awake.
 - **Next steps**:
   1. Check `b1ho9h66d` / `pgrep -fl nix` on MBP (`diag-22221`, renew via `sudo diag-ssh yjpark@10.0.4.39 2h` on `edger` if expired).
   2. Once built (`<store-path>`), run: `sudo <store-path>/bin/tailscaled --tun=userspace-networking --socks5-server=localhost:11080 --state=/tmp/ts196.state --socket=/tmp/ts196.sock --port=41642 --statedir=/tmp/ts196 &`
