@@ -5,16 +5,16 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-11T16:02:14Z
-updated_at: 2026-12-11T19:03:51Z
+updated_at: 2026-12-11T19:23:03Z
 ---
 
 Run 'nix flake update' across all inputs (long overdue; main nixpkgs is pinned to April 2026) and rebuild/switch reachable hosts. Follow-up to flakes-bsnz (targeted tailscale 1.106.4 bump).
 
 ## State
-_as of 2026-12-12 03:03 CST_
-state:       active — full update pushed (f2d706f, fea5d32); edger built (switch blocked by dbus->broker); a13 resuming build (b9buke7sk) after ENOSPC cleanup + transient fetch EOF; p2 GC running (ba4o73rms) after ENOSPC cleanup
+_as of 2026-12-12 03:22 CST_
+state:       active — full update pushed (f2d706f, fea5d32); edger and a13 built (switch blocked by dbus->broker); p2 GC freed ~68G and build running (bdh3c6tnx)
 where:       commits f2d706f, fea5d32 on yjpark/main
-next_action: finish a13/p2 builds, apply boot-stage or NIXOS_NO_CHECK=1 per user choice, switch headless hub, then finish sora HM
+next_action: finish p2 build, apply boot-stage or NIXOS_NO_CHECK=1 per user choice, switch headless hub, then finish sora HM
 open:        desktop hosts (edger/a13/p2) hit dbus->broker pre-switch inhibitor on 27.05; edger <-> sora DERP rx 0 (needs Tailscale reconnect on sora)
 
 ## Plan
