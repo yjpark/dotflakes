@@ -113,8 +113,10 @@ cmd_allow() {
 
   mkdir -p "$dir"
   chmod 755 "$dir"
-  # From here on, any failure/abort cleans up partial state.
-  trap 'warn "allow aborted/failed; cleaning up"; cmd_expire "$port" >/dev/null 2>&1 || true' EXIT
+  # From here on, any failure/abort cleans up partial state. Expand $port
+  # now: when die unwinds cmd_allow's local scope, an EXIT trap referencing
+  # the local $port would fail with "port: unbound variable" under set -u.
+  trap "warn 'allow aborted/failed; cleaning up'; cmd_expire '$port' >/dev/null 2>&1 || true" EXIT
 
   info "Generating ephemeral key for $user@$host:$ssh_port ..."
   ssh-keygen -q -t ed25519 -N "" -C "diag-ssh:$id" -f "$dir/key"
