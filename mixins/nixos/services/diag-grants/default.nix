@@ -4,7 +4,9 @@
 # Agent sessions run only in containers; hosts hold no agentic tooling. When an
 # agent needs host-level diagnosis, YJ grants it explicitly and temporarily:
 #
-#   on the TARGET host:   sudo diag-grant allow <source-host> 1h
+#   on the TARGET host:   sudo diag-grant <source-host> 1h   ('allow' optional)
+#   for THIS host's own containers (over incusbr0, not tailscale hairpin):
+#                         sudo diag-grant self 1h
 #   from a container on the source host:
 #     ssh -i ~/.ssh/yolo_diag -o IdentitiesOnly=yes yjpark@<target>
 #
