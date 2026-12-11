@@ -1,4 +1,8 @@
-# Resolve project name: git repo root basename, fallback to basename of PWD
+# Basic zellij integration, kept small on purpose (a better session design is to come):
+# the pane title is "<project> <command>", each pane gets a random background tint, and
+# ct / cc / zz apply layouts. Tab names are left to zellij.
+
+# Project name: git repo root basename, fallback to basename of PWD
 function zellij_project_name
     set -l toplevel (git rev-parse --show-toplevel 2>/dev/null)
     if test -n "$toplevel"
@@ -11,16 +15,6 @@ end
 # Cached project name — updated only on PWD change, not on every command
 set -g __zellij_cached_project ''
 
-# Get unique project names in visual order from the focused tab's layout.
-# Parses pane names (set by zellij_update_panename as "<project> ...") from
-# dump-layout, which lists panes in their visual position order.
-function zellij_visual_projects
-    zellij action dump-layout 2>/dev/null \
-        | sed -n '/tab .*focus=true/,/^    }/p' \
-        | string match -rg 'name="<([^>]+)>' \
-        | awk '!seen[$0]++'
-end
-
 # Palette of subtle Tokyo Night-adjacent background tints (base: #1a1b26)
 set -g ZELLIJ_PANE_COLORS \
     '#261a1e' \
@@ -32,55 +26,27 @@ set -g ZELLIJ_PANE_COLORS \
     '#26201a' \
     '#1a2624'
 
-# Simple string hash → palette index (deterministic per project name)
-function zellij_project_color_index
-    set -l name "$argv[1]"
-    set -l palette_size (count $ZELLIJ_PANE_COLORS)
-    set -l hash 0
-    for i in (string split '' "$name")
-        set -l ord (printf '%d' "'$i")
-        set hash (math --scale=0 "($hash * 31 + $ord) % 1000000007")
-    end
-    math --scale=0 (math --scale=0 "abs($hash)") % $palette_size
-end
+# One random tint per shell, picked once, so a `cd` never re-rolls it. Exported as CC_PANE_TINT
+# for tools that recolour a pane and want to restore its own tint afterwards.
+set -g __zellij_pane_color ''
 
-# Set pane background color based on project
 function zellij_update_pane_color
     if set -q ZELLIJ
-        set -l project (zellij_project_name)
-        set -l idx (zellij_project_color_index "$project")
-        set -l color_idx (math --scale=0 "$idx + 1")
-        set -l color $ZELLIJ_PANE_COLORS[$color_idx]
-        nohup zellij action set-pane-color --bg "$color" >/dev/null 2>&1 &
-    end
-end
-
-function zellij_update_tabname
-    if set -q ZELLIJ
-        set -l projects (zellij_visual_projects)
-        set -l tab_name
-        if test (count $projects) -le 1
-            # Single project or empty — use project name or cwd
-            if test $PWD = $HOME
-                set tab_name "~"
-            else
-                set tab_name (zellij_project_name)
-            end
-        else
-            # Multiple projects — join with " | "
-            set tab_name (string join " | " $projects)
+        if test -z "$__zellij_pane_color"
+            set -g __zellij_pane_color $ZELLIJ_PANE_COLORS[(random 1 (count $ZELLIJ_PANE_COLORS))]
         end
-        nohup zellij action rename-tab "$tab_name" >/dev/null 2>&1 &
+        set -gx CC_PANE_TINT $__zellij_pane_color
+        nohup zellij action set-pane-color --bg "$__zellij_pane_color" >/dev/null 2>&1 &
     end
 end
 
+# Pane title: "<project>" or "<project> <command>"
 function zellij_update_panename
     if set -q ZELLIJ
-        set -l project (zellij_project_name)
         if test -n "$argv"
-            nohup zellij action rename-pane "<$project> $argv" >/dev/null 2>&1 &
+            nohup zellij action rename-pane "<$__zellij_cached_project> $argv" >/dev/null 2>&1 &
         else
-            nohup zellij action rename-pane "<$project>" >/dev/null 2>&1 &
+            nohup zellij action rename-pane "<$__zellij_cached_project>" >/dev/null 2>&1 &
         end
     end
 end
@@ -148,10 +114,8 @@ function cc
     zellij_apply_layout
 end
 
-# zz: inside Zellij → apply project layout; outside → attach/create session
-# Session names are "<host>-<project>" (zellij forbids '/' in session names)
-# so the tab bar (always visible, unlike starship inside fullscreen agent
-# panes) answers "which machine is this?".
+# zz: inside Zellij → apply project layout; outside → attach/create a session named
+# "<host>-<project>" (zellij forbids '/' in session names)
 function zz
     if set -q ZELLIJ
         zellij_apply_layout
@@ -160,32 +124,31 @@ function zz
     end
 end
 
-# On directory change: refresh cache, then update pane/tab
+# On directory change: refresh the cached project, retitle the pane
 function zellij_update_on_pwd --on-variable PWD
     if set -q ZELLIJ
         set -g __zellij_cached_project (zellij_project_name)
         zellij_update_panename
-        zellij_update_pane_color
-        zellij_update_tabname
     end
 end
 
-# On command execution: update pane name using cached project (no git/zellij round-trips beyond rename)
+# On command execution: show the command in the pane title
 function zellij_update_on_preexec --on-event fish_preexec
-    if set -q ZELLIJ; and test -n "$__zellij_cached_project"
-        if test -n "$argv"
-            nohup zellij action rename-pane "<$__zellij_cached_project> $argv" >/dev/null 2>&1 &
-        else
-            nohup zellij action rename-pane "<$__zellij_cached_project>" >/dev/null 2>&1 &
-        end
+    if set -q ZELLIJ
+        zellij_update_panename $argv
+    end
+end
+
+# Back at the prompt: drop the command from the title
+function zellij_update_on_postexec --on-event fish_postexec
+    if set -q ZELLIJ
+        zellij_update_panename
     end
 end
 
 # --- Initialization ---
 if set -q ZELLIJ
     set -g __zellij_cached_project (zellij_project_name)
-    # Rename pane first so dump-layout reflects it when computing tab name
     zellij_update_panename
     zellij_update_pane_color
-    zellij_update_tabname
 end
