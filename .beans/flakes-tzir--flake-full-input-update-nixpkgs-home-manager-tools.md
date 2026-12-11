@@ -5,14 +5,14 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-11T16:02:14Z
-updated_at: 2026-12-11T21:37:46Z
+updated_at: 2026-12-11T21:44:43Z
 ---
 
 Run 'nix flake update' across all inputs (long overdue; main nixpkgs is pinned to April 2026) and rebuild/switch reachable hosts. Follow-up to flakes-bsnz (targeted tailscale 1.106.4 bump).
 
 ## State
 _as of 2026-12-12 05:37 CST_
-state:       active — full update pushed (f2d706f, fea5d32, d5c3e9a); edger, a13, and p2 all built; hub deploying from edger (bcsv5gbi4); desktop activation awaits user choice
+state:       active — full update pushed (f2d706f, fea5d32, d5c3e9a); edger, a13, p2, and hub ALL built (hub closure copied); all 4 blocked by dbus->broker switch inhibitor, awaiting user choice
 where:       commits f2d706f, fea5d32, d5c3e9a on yjpark/main
 next_action: verify hub switch, apply boot-stage or NIXOS_NO_CHECK=1 per user choice on edger/a13/p2, then finish sora HM
 open:        desktop hosts (edger/a13/p2) hit dbus->broker pre-switch inhibitor on 27.05; edger <-> sora DERP rx 0; p2 local mihomo broken (using a13 proxy)
