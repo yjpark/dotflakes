@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-11T11:52:33Z
-updated_at: 2026-12-11T13:28:13Z
+updated_at: 2026-12-11T13:42:23Z
 ---
 
 Enroll YJ's MacBook Pro (currently reached via LAN IP 10.0.4.39 through diag-ssh) into the headscale mesh (https://headscale.yjpark.org, 100.127.0.0/16, MagicDNS *.yjpark.headscale) and manage its user environment with standalone Home Manager from this flake.
@@ -61,3 +61,8 @@ Relates to [[flakes-hs7x]] (headscale rollout), [[flakes-uo8k]] (grant-based hos
 - Pulled `260b44a` into `/Users/yjpark/.flakes` on the MBP via the renewed `diag-ssh` grant and ran `nix run .#default`.
 - `yjpark@mbp` activated successfully; fish, starship, kitty, alacritty, nvim, jj, beans are in `~/.nix-profile/bin/` (Zed installed under Home Manager Apps).
 - Note: existing `/Users/yjpark/.ssh/config` matched the Home Manager target and was left untouched by activation.
+
+## ZeroTier moon & Tailscale debugging (2026-12-11)
+- ZeroTier on MBP: installed `packs/nixos/host/zerotier/0000007a6ad99c17.moon` into `/Library/Application Support/ZeroTier/One/moons.d/` and restarted `com.zerotier.one`. Moon root `47.104.160.83:9993` active (`listmoons` waiting=false); node `de2bea9b01` ONLINE on `yjpark` (`172.22.1.11`). `/etc/hosts` on the MBP already had the `*.yjpark.zerotier` names. Note: passwordless sudo enabled on MBP for yjpark.
+- Headscale data plane still blocked: restarted the macOS Tailscale Network Extension, disabled Clash Verge TUN (`utun1024` gone), macOS firewall off, clocks in sync, no system proxies. `LastHandshake` is zero for all peers.
+- MBP packet capture (`udp port 41641`): `edger` (`10.0.4.2:41641`) answers 124-byte disco pings from the MBP in ~3ms (110-byte pong), but drops/ignores the MBP's 1348-byte handshake packets. Next step: check/restart `tailscaled` on `edger` (NixOS tailscale 1.96.5 vs MBP 1.106.4).
