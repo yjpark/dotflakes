@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-11T11:52:33Z
-updated_at: 2026-12-11T12:21:06Z
+updated_at: 2026-12-11T13:28:13Z
 ---
 
 Enroll YJ's MacBook Pro (currently reached via LAN IP 10.0.4.39 through diag-ssh) into the headscale mesh (https://headscale.yjpark.org, 100.127.0.0/16, MagicDNS *.yjpark.headscale) and manage its user environment with standalone Home Manager from this flake.
@@ -38,7 +38,7 @@ Relates to [[flakes-hs7x]] (headscale rollout), [[flakes-uo8k]] (grant-based hos
 ## Verification
 - [ ] MBP enrolled and visible in 'headscale nodes list' on hub with a 100.127.0.x IP
 - [ ] MagicDNS resolution + SSH from yolo container to yjpark@<mbp>.yjpark.headscale (once granted)
-- [x] Home Manager 'yjpark@mbp' evaluates on aarch64-darwin (mixins/home/hosts/mbp.nix; activation on the MBP itself still pending)
+- [x] Home Manager 'yjpark@mbp' evaluates and activates on x86_64-darwin (Intel MBP, macOS 15.8.3; deployed via diag-ssh)
 - [ ] Expire the temporary MBP preauth key on hub after enrollment
 
 ## Progress (2026-12-11)
@@ -56,3 +56,8 @@ Relates to [[flakes-hs7x]] (headscale rollout), [[flakes-uo8k]] (grant-based hos
 - Added `mixins/home/hosts/mbp.nix` (headless host mixin; `home-configs.nix` auto-generates `yjpark@mbp`, `activate-home.nix` matches `hostname -s = mbp`).
 - Verified `nix eval` of `.#legacyPackages.aarch64-darwin.homeConfigurations."yjpark@mbp"` (/Users/yjpark, 102 packages) and `activationPackage.drvPath`; formatted with `nix fmt`.
 - Requested kudo job `1796991514676-2304649-49` on edger to list headscale nodes on hub for renaming `yjpark-mbp` -> `mbp` (pending approval at time of writing).
+
+## Deployment (2026-12-11)
+- Pulled `260b44a` into `/Users/yjpark/.flakes` on the MBP via the renewed `diag-ssh` grant and ran `nix run .#default`.
+- `yjpark@mbp` activated successfully; fish, starship, kitty, alacritty, nvim, jj, beans are in `~/.nix-profile/bin/` (Zed installed under Home Manager Apps).
+- Note: existing `/Users/yjpark/.ssh/config` matched the Home Manager target and was left untouched by activation.
