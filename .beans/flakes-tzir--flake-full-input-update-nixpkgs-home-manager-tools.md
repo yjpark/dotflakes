@@ -5,17 +5,17 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-11T16:02:14Z
-updated_at: 2026-12-11T17:50:16Z
+updated_at: 2026-12-11T18:26:59Z
 ---
 
 Run 'nix flake update' across all inputs (long overdue; main nixpkgs is pinned to April 2026) and rebuild/switch reachable hosts. Follow-up to flakes-bsnz (targeted tailscale 1.106.4 bump).
 
 ## State
-_as of 2026-12-12 01:20 CST_
-state:       active — full nix flake update pushed (f2d706f), all 6 configs evaluate cleanly; builds running on edger (bfnlnu4mk) and a13 (bp9ps5egm)
-where:       commit f2d706f on yjpark/main
-next_action: switch edger, a13, p2, and hub to f2d706f when builds finish, verify core services (tailscale, sops, firewalld, home-manager), then update sora HM
-open:        edger <-> sora DERP relay rx 0 (needs Tailscale reconnect on sora)
+_as of 2026-12-12 02:26 CST_
+state:       active — full update pushed (f2d706f, fea5d32); edger built but switch blocked by dbus->broker inhibitor; a13 (b6px59cth) and p2 (beziwzc1d) building; GC freed 166G on edger and 116G on a13
+where:       commits f2d706f, fea5d32 on yjpark/main
+next_action: once user picks boot-stage vs NIXOS_NO_CHECK=1, apply to edger/a13/p2, switch headless hub, and finish sora HM
+open:        desktop hosts (edger/a13/p2) hit dbus->broker pre-switch inhibitor on 27.05; edger <-> sora DERP rx 0 (needs Tailscale reconnect on sora)
 
 ## Plan
 - [x] Run 'nix flake update' across all inputs
