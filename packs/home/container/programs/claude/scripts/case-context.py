@@ -82,6 +82,13 @@ def state_block(text):
     return m.group(1).strip() if m else None
 
 
+def handover_block(text):
+    """The `## Handover` section (the resume block), or None. State is the overview; this is
+    where the last session stopped (skill `case`, split of 10 Dec 2026)."""
+    m = re.search(r"^## Handover\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+    return m.group(1).strip() if m else None
+
+
 def open_checks(root, bid):
     # The checks module must come from the discovered root, not from this script's
     # directory: the script lives in ~/.claude/scripts, the check log in the repo.
@@ -108,6 +115,9 @@ def render(root, bean_dir, bid, path):
             "(no `## State` block: before working on this case, write one at the top of the body, "
             "from its log, per the `case` skill)"
         )
+    ho = handover_block(text)
+    if ho:
+        out.append("## Handover\n" + ho)
     for c in open_checks(root, bid):
         out.append(f"open check: {c['id']} due {c.get('due')} · {c.get('what', '')}")
     out.append(f"file: {path.relative_to(root)}")
@@ -165,8 +175,8 @@ def main():
         pass
     ctx = (
         "Case memory (injected once per session per bean; protocol in the `case` skill). "
-        "Start from this State; open read-next or the log only when the task needs it. "
-        "Rewrite the State block before switching away from a case whose state changed.\n\n"
+        "Start from this State and Handover; open read-next or the log only when the task needs it. "
+        "Before switching away: replace its Handover, and rewrite State only if the case itself changed.\n\n"
         + "\n\n".join(blocks)
     )
     print(json.dumps({"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": ctx}}))

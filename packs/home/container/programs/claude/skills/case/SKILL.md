@@ -1,6 +1,6 @@
 ---
 name: case
-description: Keep a case's `## State` block (its resume block, in a bean or, in a kinora repo, a task/plan kino) current so any fresh session can pick the case up cold, and so one session can mix several cases without losing anything. Use when the user says "switch to <id>" (e.g. yj-xxxx, flakes-xxxx), "move on to …", "wrap up", "park <id>", "flush state", "hand this over", or "/case"; when work on a bean stops (parked, handed off, waiting on a check); when the injected case context says a bean has no State block; or before ending a session that changed any bean or case kino. Where a hook injects State for a bean named in the prompt, starting a case needs no skill. This skill is for everything else, and for switching between cases.
+description: Keep a case's `## State` (overview) and `## Handover` (resume) blocks current (in a bean or, in a kinora repo, a task/plan kino) so any fresh session can pick the case up cold, and so one session can mix several cases without losing anything. Use when the user says "switch to <id>" (e.g. yj-xxxx, flakes-xxxx), "move on to …", "wrap up", "park <id>", "flush state", "hand this over", or "/case"; when work on a bean stops (parked, handed off, waiting on a check); when the injected case context says a bean has no State block; or before ending a session that changed any bean or case kino. Where a hook injects State for a bean named in the prompt, starting a case needs no skill. This skill is for everything else, and for switching between cases.
 ---
 
 # case: the bean is the memory, the session can be thrown away
@@ -13,32 +13,62 @@ on (its trackers, checks, privacy and logs) and wins where the two differ.
 
 The one rule: **nothing a future session needs may live only in this transcript.**
 
-## The State block
+## Two blocks: State (the overview) and Handover (the resume)
 
-The first section of the bean body. At most 20 lines, **rewritten in place**, never appended.
+A case record has two blocks at the top of the body, for two readers, written at two speeds
+(split 10 Dec 2026: one block doing both jobs turned into a log of what each short session did).
+
+**`## State`: the overview.** For a person (and the console's case page) building a mental picture of
+the case. At most **10 lines**, rewritten in place, and **only when the case itself changed**: its state
+word, its goal, a decision, a new open question, the next action's headline. A session that only made
+progress leaves it alone. It describes the present, never what was done (that goes to `## Stages`).
 The as-of time comes from `TZ=Asia/Shanghai date '+%Y-%m-%d %H:%M'`.
 
 ```
 ## State
-_as of <YYYY-MM-DD HH:MM CST> · <session name or "from log">_
+_as of <YYYY-MM-DD HH:MM CST>_
 state:       active | parked — <check id(s), due> or <waiting on whom> | blocked — <on what>
-where:       <1–3 lines: current position, verdict first>
-next_action: <single next action · who: agent | YJ | <team>>
-established: <facts NOT to re-derive, one line each → where the evidence is>
-  - …
-open:        <gaps that still matter>
-  - …
+             (these words only, no trailing punctuation: the pickers read the first word)
+what:        <the case in one line: what it is and why it exists>
+where:       <1–2 lines: the current position, verdict first>
+decided:     <decision → why; one line each, ruled-out options included>
+open:        <questions that still matter, one line each>
+next_action: <one headline · who: agent | YJ | <team>>
+aliases:     <optional: names that attach this case>
+must-read:   <optional: files to read first>
+```
+
+**`## Handover`: the resume.** For the next session, cold. At most **15 lines**, **replaced at every
+stop** (it is a scratchpad that never grows): where the last session stopped and how to go on.
+
+```
+## Handover
+_as of <YYYY-MM-DD HH:MM CST> · <session name or "from log">_
+stopped:     <where the last session stopped, 1–3 lines>
+do next:     <the exact next steps, in order; commands or files, not intentions>
+established: <facts not to re-derive → where the evidence is, one line each>
+gotchas:     <traps this case has already bitten someone with>
 read-next:   <only if needed: handover doc § / log heading / permalink>
 ```
 
+A case with nothing left says `next_action: none` in State and has **no Handover** (delete it). A bean
+with a State and no Handover is a legacy bean: read it as before, and write a Handover the first time
+you stop work on it. Old States that carry `established:` / `read-next:` keep working; move those lines
+into the Handover when you next rewrite.
+
+Where the hook injects a case it prints State, then Handover. Pickers and `/pickup` list from State only
+(`state:` word, `next_action:`).
+
+Git commit subjects carry no case state: State + Handover are the only store.
+
 If the repo keeps deferred checks (a log of dated follow-ups tied to a case), list the case's open
-checks before writing. Another session may have
-added one since you last looked, and `state:` must name all of them.
+checks in State before writing. Another session may have added one since you last looked, and `state:`
+must name all of them.
 
 ## Trackers: beans or kinora
 
 Detect first: `.beans.yml` → beans; `.kinora/config.styx` (and `kinora` on PATH) → kinora. If both, the
-repo's CLAUDE.md names the canonical one. Then use the matching column.
+repo's CLAUDE.md names the canonical one. Then use the matching column (model: `start-night-shift`).
 
 | | beans | kinora |
 |---|---|---|
@@ -61,12 +91,12 @@ background command); its hook refuses anything else.
 "continue it", an id in a link), read its State per the Trackers table, from inside the repo. Start from
 that, not the whole record.
 
-**switch <bean>**: before touching the next case, flush the one you are leaving if its state changed
+**switch <bean>**: before touching the next case, flush the one you are leaving (rewrite its Handover; its State only if the case itself changed)
 (rewrite State, commit `beans: <id> — state`). Then name the next bean. The hook injects its State;
 if it did not (already injected this session), read the State section of the bean file. A quick lookup
 on another bean without changing its state is not a switch.
 
-**wrap up**: flush every bean whose state changed in this session (`git status` on the beans dir shows
+**wrap up**: flush every bean touched in this session (Handover always, State only on a real change) (`git status` on the beans dir shows
 the candidates), then commit and push. Tell YJ in one line per bean: its `state` and `next_action`.
 
 **park <bean>**: work stops on something that needs time. If the wait is time-bound and the repo keeps
@@ -75,7 +105,7 @@ keep the bean in-progress. If nothing time-bound restarts it, move it to `todo` 
 say what would.
 
 **no State yet** (the hook says so): write one from the bean's log before working, in one read of the
-bean. Do not open handover docs for this unless the log is empty.
+bean (State for the overview, Handover for where it stopped). Do not open handover docs for this unless the log is empty.
 
 ## Friction log
 
@@ -86,6 +116,8 @@ start that just worked is data.
 
 ## Don'ts
 
-- Don't append a second State or a dated "update" under it. Rewrite it; history belongs in the log.
+- Don't append a second State or Handover, or a dated "update" under either. Rewrite in place; history belongs in `## Stages`.
+- Don't put what was done into State ("done", "verified", "pushed" lines): that is a stage note. State says what the case is and where it stands.
+- Don't touch State when only progress was made: rewrite the Handover instead.
 - Don't put evidence in State. Point at the log section that holds it.
 - Don't write commitments to other people into commit messages (case ids only).
