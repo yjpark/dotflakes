@@ -5,12 +5,19 @@ status: todo
 type: feature
 priority: normal
 created_at: 2026-12-11T15:20:52Z
-updated_at: 2026-12-11T15:58:39Z
+updated_at: 2026-12-11T17:21:04Z
 ---
 
 Set up YJ's new Mac mini declaratively using nix-darwin integrated with Home Manager, reusing the existing Home Manager packs. Planning only — hostname chosen ('sora', 空); do not implement until the design is confirmed.
 
 Relates to [[flakes-z6d6]] (MBP standalone Home Manager + Tailscale findings), [[flakes-84s2]] (diag-grant), and [[flakes-hs7x]] (headscale mesh).
+
+## State
+_as of 2026-12-12 01:20 CST_
+state:       active — sora (Apple Silicon, macOS 27.2.1) enrolled in headscale (100.127.0.6), Nix 3.25 installed, initial yjpark@sora HM activation started; nix-darwin not yet added
+where:       mixins/home/hosts/sora.nix (2b353db); flakes-tzir (f2d706f) on yjpark/main
+next_action: reconnect Tailscale on sora (edger->sora DERP rx 0; a13->sora works), verify HM activation, then design nix-darwin bootstrap
+open:        ZeroTier on sora (172.22.1.4) still unanswered on ARP from p2 (check Clash TUN / macOS firewall)
 
 ## Hostname (decided)
 Avoid hardware-model names (e.g. 'macmini', 'mbp') so a second Mac mini or a hardware replacement doesn't force awkward names. Keep the existing names (edger, pc, mbp, a13, g1, p2, hub) unchanged.

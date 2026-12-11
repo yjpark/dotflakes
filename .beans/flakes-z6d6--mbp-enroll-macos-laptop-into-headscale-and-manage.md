@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-11T11:52:33Z
-updated_at: 2026-12-11T15:58:39Z
+updated_at: 2026-12-11T17:21:04Z
 ---
 
 Enroll YJ's MacBook Pro (Intel, macOS 15.8.3; reached via LAN IP 10.0.4.39 through diag-ssh) into the headscale mesh (https://headscale.yjpark.org, 100.127.0.0/16, MagicDNS *.yjpark.headscale) and manage its user environment with standalone Home Manager from this flake.
@@ -13,11 +13,11 @@ Enroll YJ's MacBook Pro (Intel, macOS 15.8.3; reached via LAN IP 10.0.4.39 throu
 Relates to [[flakes-hs7x]] (headscale rollout), [[flakes-uo8k]] (grant-based host diagnosis), and [[flakes-huje]] (diag-ssh).
 
 ## State
-_as of 2026-12-11 23:05 CST_
-state:       parked — MBP went to sleep mid-build (2026-12-11 23:10 CST); resume 2026-12-12 with MBP awake (`caffeinate`)
-where:       commits 260b44a, 6694d57, 5e81efe, b6140e7, 65e3f21, 8802ec9, 3f31a5a on `yjpark/main`
-next_action: finish testing Tailscale 1.96.5 on MBP (background build `b1ho9h66d` may still be running) to confirm the 1.96.5 vs 1.106.4 hypothesis
-open:        whether Nix tailscaled 1.96.5 on MBP completes a WireGuard handshake with edger (1.96.5); if not, suspect macOS 15.8.3 Intel NetworkExtension / headscale netmap
+_as of 2026-12-12 01:20 CST_
+state:       parked — root cause fixed (NixOS hosts on tailscale 1.106.4); MBP is asleep/offline, resume when MBP is awake
+where:       flakes-bsnz (e33fd82, d329824) and flakes-tzir (f2d706f) on yjpark/main
+next_action: wake MBP (caffeinate), verify mesh SSH to 100.127.0.5, and activate updated Home Manager profile
+open:        OKCloud clash subscription expired on edger/a13 (Shadowsocks healthy; see flakes-5m3k)
 
 ## Handover
 - **Working**: `ssh edger` from `yolo` via `sudo diag-grant self` (runtime firewalld rule in `incus` zone + `diag-grant-self.conf` drop-in). On MBP, `yjpark@mbp` Home Manager is active (`~/.flakes`, CLI `nix run .#default`; binaries incl. `mtr`, `nmap`, `iperf3`). ZeroTier moon `0000007a6ad99c17` installed at `/Library/Application Support/ZeroTier/One/moons.d/` (`172.22.1.11` ONLINE). Passwordless sudo is enabled on both `edger` and `mbp` for their users.
