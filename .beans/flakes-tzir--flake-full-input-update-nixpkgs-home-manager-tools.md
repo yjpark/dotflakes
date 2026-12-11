@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-11T16:02:14Z
-updated_at: 2026-12-11T19:23:03Z
+updated_at: 2026-12-11T20:34:45Z
 ---
 
 Run 'nix flake update' across all inputs (long overdue; main nixpkgs is pinned to April 2026) and rebuild/switch reachable hosts. Follow-up to flakes-bsnz (targeted tailscale 1.106.4 bump).
@@ -37,3 +37,5 @@ open:        desktop hosts (edger/a13/p2) hit dbus->broker pre-switch inhibitor 
 ## Build fixes during rollout
 - Fixed caddyWithCloudflare FOD hash in mixins/nixos/services/incus-ingress/default.nix for Go/Caddy 2.11.9 (sha256-4Y3JgKVCpB5BD9bh3g3Q70o/hbK7uU53QUR1meu+EeA=).
 - a13 hit ENOSPC on / (6G ZFS dataset, 1.5G old journals) and /nix/store (157G, pool 96% full): vacuumed journals to 200M and ran nix-collect-garbage -d on a13 and edger.
+
+- Removed unused pkgs.displaylink from nixos/hosts/p2/hardware-configuration.nix (videoDrivers was commented out; Synaptics blocks automated 6.3.0 zip downloads).
