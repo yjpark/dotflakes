@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-11T11:52:33Z
-updated_at: 2026-12-11T15:05:00Z
+updated_at: 2026-12-11T15:10:54Z
 ---
 
 Enroll YJ's MacBook Pro (Intel, macOS 15.8.3; reached via LAN IP 10.0.4.39 through diag-ssh) into the headscale mesh (https://headscale.yjpark.org, 100.127.0.0/16, MagicDNS *.yjpark.headscale) and manage its user environment with standalone Home Manager from this flake.
@@ -14,7 +14,7 @@ Relates to [[flakes-hs7x]] (headscale rollout), [[flakes-uo8k]] (grant-based hos
 
 ## State
 _as of 2026-12-11 23:05 CST_
-state:       active — MBP enrolled as `mbp` (100.127.0.5), Home Manager `yjpark@mbp` deployed, ZeroTier moon active; WireGuard handshake blocked across versions
+state:       parked — MBP went to sleep mid-build (2026-12-11 23:10 CST); resume 2026-12-12 with MBP awake (`caffeinate`)
 where:       commits 260b44a, 6694d57, 5e81efe, b6140e7, 65e3f21, 8802ec9, 3f31a5a on `yjpark/main`
 next_action: finish testing Tailscale 1.96.5 on MBP (background build `b1ho9h66d` may still be running) to confirm the 1.96.5 vs 1.106.4 hypothesis
 open:        whether Nix tailscaled 1.96.5 on MBP completes a WireGuard handshake with edger (1.96.5); if not, suspect macOS 15.8.3 Intel NetworkExtension / headscale netmap
