@@ -3,8 +3,9 @@
 title: 'mac: bootstrap new Mac mini with nix-darwin and Home Manager'
 status: todo
 type: feature
+priority: normal
 created_at: 2026-12-11T15:20:52Z
-updated_at: 2026-12-11T15:20:52Z
+updated_at: 2026-12-11T15:24:31Z
 ---
 
 Set up YJ's new Mac mini declaratively using nix-darwin integrated with Home Manager, reusing the existing Home Manager packs. Planning only — do not implement until the hostname is chosen and the design is confirmed.
@@ -20,7 +21,9 @@ Candidate schemes (short, easy to remember):
    - Fruits/plants: 'yuzu', 'fig', 'plum', 'kiwi', 'acorn', 'cedar', 'maple'
    - Stars/moons: 'vega', 'rigel', 'titan', 'europa', 'io'
    - Short nature/pinyin words: 'yun', 'feng', 'xing', 'yue', 'lin'
-Recommendation: pick one codename for the Mac mini (e.g. 'yuzu' or 'studio'), and record the hardware model (Mac mini, chip/RAM) as metadata in its host module.
+DECIDED (2026-12-11): Use single-theme codenames from Japanese words in plain ASCII romaji (3–7 lowercase letters, no macrons/hyphens; avoid English homographs like 'take' and ambiguous long-vowel spellings). Record the Japanese word/meaning alongside the hardware model in the host module.
+
+Shortlist for the Mac mini: 'sora' (空, sky), 'kaede' (楓, maple), 'kaze' (風, wind), 'hotaru' (蛍, firefly), 'sakura' (桜, cherry blossom). Final name TBD by YJ.
 
 ## Architecture / Spec
 1. Flake wiring:
