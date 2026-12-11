@@ -30,7 +30,7 @@ let
   # ZeroTier IPs are private so HTTP-01/TLS-ALPN-01 are not reachable by Let's Encrypt.
   caddyWithCloudflare = pkgs.caddy.withPlugins {
     plugins = [ "github.com/caddy-dns/cloudflare@v0.2.3" ];
-    hash = "sha256-bL1cpMvDogD/pdVxGA8CAMEXazWpFDBiGBxG83SmXLA=";
+    hash = "sha256-4Y3JgKVCpB5BD9bh3g3Q70o/hbK7uU53QUR1meu+EeA=";
   };
 
   # Removing these lets the hub page embed the service in its iframe.
