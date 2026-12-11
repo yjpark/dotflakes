@@ -121,8 +121,10 @@ allow_self() {
   chmod 644 "$tmp"
   mv "$tmp" "$GRANTS_DIR/self"
 
-  # Runtime-only rule: a reboot or firewalld restart revokes bridge SSH too.
-  firewall-cmd --add-rich-rule="$SELF_RICH_RULE" >/dev/null 2>&1 || true
+  # Runtime-only rule in the incus zone: a reboot or firewalld restart
+  # revokes bridge SSH too. Without --zone=incus firewalld adds the rule to
+  # the default (public) zone, where it never matches incusbr0.
+  firewall-cmd --zone=incus --add-rich-rule="$SELF_RICH_RULE" >/dev/null 2>&1 || true
 
   local sc
   while IFS= read -r c; do
@@ -152,7 +154,7 @@ EOF
 expire_self() {
   rm -f "$GRANTS_DIR/self"
   if command -v firewall-cmd >/dev/null; then
-    firewall-cmd --remove-rich-rule="$SELF_RICH_RULE" >/dev/null 2>&1 || true
+    firewall-cmd --zone=incus --remove-rich-rule="$SELF_RICH_RULE" >/dev/null 2>&1 || true
   fi
   # Stop only the timer here: when invoked BY the timer's transient service,
   # stopping that service would kill this cleanup mid-run (--collect reaps it).

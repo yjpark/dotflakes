@@ -5,7 +5,7 @@ status: completed
 type: feature
 priority: normal
 created_at: 2026-12-11T14:35:03Z
-updated_at: 2026-12-11T14:38:04Z
+updated_at: 2026-12-11T14:46:14Z
 ---
 
 Allow an agent container on a NixOS host to SSH back into its own host via diag-grant, using the special target name 'self' (e.g. 'sudo diag-grant self 1h' or 'sudo diag-grant allow self 1h'), and make the 'allow' verb optional in diag-grant just like diag-ssh.
@@ -33,3 +33,6 @@ Cross-host diag-grant relies on tailscale0 masquerade so the target sees the sou
 - Verified with bash -n, a mocked lifecycle test (allow -> list -> revoke, including drop-in cleanup), and nix eval of edger toplevel.
 
 Relates to [[flakes-z6d6]] and [[flakes-huje]].
+
+## Fix (2026-12-11)
+Live test on edger showed 'ssh edger' returned 'No route to host' because firewall-cmd without --zone adds the rich rule to the default (public) zone rather than incus. Added --zone=incus to both --add-rich-rule and --remove-rich-rule; verified 'ssh edger' from yolo succeeds.
