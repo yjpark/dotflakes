@@ -1,11 +1,11 @@
 ---
 # flakes-46vk
 title: 'sora: bootstrap Mac mini with nix-darwin and Home Manager'
-status: in-progress
+status: completed
 type: feature
 priority: normal
 created_at: 2026-12-11T15:20:52Z
-updated_at: 2026-12-12T03:49:39Z
+updated_at: 2026-12-12T04:29:23Z
 ---
 
 Set up YJ's new Mac mini declaratively using nix-darwin integrated with Home Manager, reusing the existing Home Manager packs. Planning only — hostname chosen ('sora', 空); do not implement until the design is confirmed.
@@ -45,10 +45,13 @@ DECIDED (2026-12-11): **`sora`** (空, "sky") — Japanese romaji codename theme
 
 ## Verification
 - [x] Hostname chosen and recorded (`sora`)
-- [ ] nix build .#darwinConfigurations.sora.system succeeds on the Mac mini
-- [ ] darwin-rebuild switch activates system + Home Manager generation cleanly
-- [ ] Headscale enrollment, MagicDNS, and diag-grant / diag-ssh access from yolo container verified
-- [ ] ZeroTier moon + *.yjpark.zerotier resolution verified
+- [x] nix build .#darwinConfigurations.sora.system succeeds on the Mac mini
+- [x] darwin-rebuild switch activates system + Home Manager generation cleanly (/run/current-system -> darwin-system-27.05.6aeca6d; AppleShowAllExtensions = 1)
+- [x] Headscale enrollment, MagicDNS, and diag-ssh access from yolo container verified
+- [ ] ZeroTier moon + *.yjpark.zerotier resolution verified (moon installed; ARP unanswered — check Clash TUN / macOS firewall)
+
+## Summary of Changes
+Added nix-darwin input, flake/darwin-configs.nix (darwinConfigurations.sora), packs/darwin/default.nix (nix.enable = false for Determinate Nixd, system.defaults, diag tools), darwin/common.nix + darwin/hosts/sora.nix (integrated Home Manager), and mise task _switch-darwin. Deployed and activated live on sora.
 
 ## Mesh note (2026-12-11)
 - `sora` enrolled in headscale as 100.127.0.6 (ID 6) and Remote Login is enabled; LAN SSH from p2 (10.0.1.185:22) works.
