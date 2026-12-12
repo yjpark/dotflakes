@@ -17,6 +17,9 @@
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
     nix-darwin.url = "github:nix-darwin/nix-darwin/master";
     nix-darwin.inputs.nixpkgs.follows = "nixpkgs";
+    # Matched nix-darwin release for Intel Macs (nixos-26.05, which still supports x86_64-darwin).
+    nix-darwin-intel.url = "github:nix-darwin/nix-darwin/nix-darwin-26.05";
+    nix-darwin-intel.inputs.nixpkgs.follows = "nixpkgs-darwin-intel";
     flake-parts.url = "github:hercules-ci/flake-parts";
 
 

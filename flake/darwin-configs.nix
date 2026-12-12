@@ -1,15 +1,32 @@
 # Explicit nix-darwin configurations (macOS system + integrated Home Manager)
 { inputs, flakeInputs, ... }:
-{
-  flake.darwinConfigurations.sora = inputs.nix-darwin.lib.darwinSystem {
-    specialArgs = {
-      flake = { inputs = flakeInputs; };
-      hmExtraSpecialArgs = {
+let
+  mkDarwinHost = { system, darwin, hostname }:
+    darwin.lib.darwinSystem {
+      specialArgs = {
         flake = { inputs = flakeInputs; };
-        currentSystem = "aarch64-darwin";
+        hmExtraSpecialArgs = {
+          flake = { inputs = flakeInputs; };
+          currentSystem = system;
+        };
+        inherit hostname;
       };
+      inherit system;
+      modules = [ (inputs.self + /darwin/hosts/${hostname}.nix) ];
     };
-    system = "aarch64-darwin";
-    modules = [ (inputs.self + /darwin/hosts/sora.nix) ];
+in
+{
+  flake.darwinConfigurations = {
+    sora = mkDarwinHost {
+      system = "aarch64-darwin";
+      darwin = inputs.nix-darwin;
+      hostname = "sora";
+    };
+    # Intel MBP uses the 26.05 nix-darwin/nixpkgs pair (26.11 dropped x86_64-darwin).
+    mbp = mkDarwinHost {
+      system = "x86_64-darwin";
+      darwin = inputs.nix-darwin-intel;
+      hostname = "mbp";
+    };
   };
 }
