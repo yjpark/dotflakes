@@ -23,7 +23,7 @@ let
       runHook preInstall
       mkdir -p $out/lib/agy-powerline $out/bin
       cp -r src package.json LICENSE $out/lib/agy-powerline/
-      makeWrapper ${pkgs.nodejs_25}/bin/node $out/bin/agy-powerline \
+      makeWrapper ${pkgs.nodejs_24}/bin/node $out/bin/agy-powerline \
         --add-flags "$out/lib/agy-powerline/src/index.js"
       runHook postInstall
     '';
@@ -92,7 +92,7 @@ in
     _settings="${config.home.homeDirectory}/.gemini/antigravity-cli/settings.json"
     _meta="$_install_dir/install.json"
     _script="$_install_dir/statusline.js"
-    _node="$(readlink -f "${pkgs.nodejs_25}/bin/node")"
+    _node="$(readlink -f "${pkgs.nodejs_24}/bin/node")"
     _version="${agy-powerline.version}"
 
     _needs_init=0
