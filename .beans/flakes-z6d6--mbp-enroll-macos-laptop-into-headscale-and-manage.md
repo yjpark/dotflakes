@@ -13,26 +13,19 @@ Enroll YJ's MacBook Pro (Intel, macOS 15.8.3; reached via LAN IP 10.0.4.39 throu
 Relates to [[flakes-hs7x]] (headscale rollout), [[flakes-uo8k]] (grant-based host diagnosis), and [[flakes-huje]] (diag-ssh).
 
 ## State
-_as of 2026-12-12 01:20 CST_
-state:       parked — root cause fixed (NixOS hosts on tailscale 1.106.4); MBP is asleep/offline, resume when MBP is awake
-where:       flakes-bsnz (e33fd82, d329824) and flakes-tzir (f2d706f) on yjpark/main
-next_action: wake MBP (caffeinate), verify mesh SSH to 100.127.0.5, and activate updated Home Manager profile
+_as of 2026-12-12 23:46 CST_
+state:       wrapped — headscale 1.96.5/1.106.4 incompatibility resolved via host 1.106.4 rollout (flakes-bsnz); MBP now on nix-darwin
+where:       flakes-bsnz (e33fd82, d329824), flakes-tzir, flakes-8u32 on yjpark/main
+next_action: none
 open:        OKCloud clash subscription expired on edger/a13 (Shadowsocks healthy; see flakes-5m3k)
 
-## Handover
-- **Working**: `ssh edger` from `yolo` via `sudo diag-grant self` (runtime firewalld rule in `incus` zone + `diag-grant-self.conf` drop-in). On MBP, `yjpark@mbp` Home Manager is active (`~/.flakes`, CLI `nix run .#default`; binaries incl. `mtr`, `nmap`, `iperf3`). ZeroTier moon `0000007a6ad99c17` installed at `/Library/Application Support/ZeroTier/One/moons.d/` (`172.22.1.11` ONLINE). Passwordless sudo is enabled on both `edger` and `mbp` for their users.
-- **Access**: `diag-22221` (`yjpark@10.0.4.39` via `10.100.0.1:22221`, 2h grant until ~00:28 CST) reaches the MBP; `ssh edger` reaches `edger` (`yjpark`, fish login shell — wrap loops in `bash -lc`). From `edger`, hub admin works via `ssh -o IdentitiesOnly=yes -i ~/.ssh/hub-deploy-ed25519 root@100.127.0.1`.
-- **Established on headscale**: node `mbp` (ID 5, NodeKey `[QZYT6]`) is `online`, not expired, no duplicates. `edger ↔ hub` WireGuard works (both 1.96.5). MBP Tailscale.app **1.106.4** gets disco pongs (2ms direct to `edger:41641`) but **never completes a WireGuard handshake** (`LastHandshake` zero for all peers, `rx 0`).
-- **Packet captures**: MBP sends 1348-byte UDP packets every 5s to `10.0.4.2:41641` (vs 124/110-byte disco ping/pong). `edger`'s `enp37s0` **receives** them (and raw 1348-byte test UDP packets arrive fine), but `edger`'s `tailscaled` **1.96.5** drops them without replying. Clash Verge TUN was turned off (`utun1024` gone), macOS firewall off, clocks in sync, no proxies.
-- **Build ready**: flake Tailscale 1.96.5 is already in the MBP Nix store at `/nix/store/3j68af9674lx2i8w001kx6fw85ssqv1n-tailscale-1.96.5` (fetched from cache.nixos.org just before the MBP slept). A single-use 1h preauth key was minted on hub (~22:47 CST, expires ~23:47 CST if unused). At 23:05 CST `diag-22221` timed out during banner exchange — check if the MBP is awake.
-- **Next steps**:
-  1. Check `b1ho9h66d` / `pgrep -fl nix` on MBP (`diag-22221`, renew via `sudo diag-ssh yjpark@10.0.4.39 2h` on `edger` if expired).
-  2. Once built (`<store-path>`), run: `sudo <store-path>/bin/tailscaled --tun=userspace-networking --socks5-server=localhost:11080 --state=/tmp/ts196.state --socket=/tmp/ts196.sock --port=41642 --statedir=/tmp/ts196 &`
-  3. `sudo <store-path>/bin/tailscale --socket=/tmp/ts196.sock up --login-server=https://headscale.yjpark.org --auth-key=<fresh-key> --hostname=mbp-ts196 --accept-dns=false`
-  4. Check `tailscale --socket=/tmp/ts196.sock status --json` (`LastHandshake` on `edger`) and `curl --socks5-hostname localhost:11080 -m 5 telnet://100.127.0.2:22` (expect `SSH-2.0-OpenSSH...`).
-  5. Clean up: kill test tailscaled, `rm -rf /tmp/ts196*`, delete `mbp-ts196` on hub (`headscale nodes delete -i <id>`), expire preauth key.
 
 ## Stages
+### 2026-12-12 23:46 CST · wrapup
+done:     diagnosed and resolved macOS Tailscale handshake failure (1.96.5 vs 1.106.4); enrolled mbp in headscale; deployed ZeroTier moon.
+decided:  upgrade NixOS hosts to tailscale 1.106.4 rather than downgrade Mac clients.
+ruled out: Clash Verge TUN (not the root cause), macOS NetworkExtension bug (reproduced on Linux).
+where:    packs/nixos/host/tailscale.nix, mixins/home/hosts/mbp.nix
 ### 2026-12-11 23:05 CST · implement + diagnose
 done:     MBP Home Manager (`yjpark@mbp`) + mtr/nmap/iperf3 deployed; ZeroTier moon configured; `diag-grant self` + optional `allow` shipped (with `--zone=incus` fix); host diag tools shipped; packet captures isolated Tailscale drop to `edger` 1.96.5 dropping MBP 1.106.4 handshakes.
 decided:  Use official Tailscale.app on macOS + standalone Home Manager (no nix-darwin for now); `diag-grant self` uses runtime firewalld rich rule on `incus` + container SSH drop-in; test 1.96.5 in userspace mode on MBP to isolate version gap.

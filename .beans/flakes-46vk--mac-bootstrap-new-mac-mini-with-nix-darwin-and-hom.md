@@ -13,11 +13,18 @@ Set up YJ's new Mac mini declaratively using nix-darwin integrated with Home Man
 Relates to [[flakes-z6d6]] (MBP standalone Home Manager + Tailscale findings), [[flakes-84s2]] (diag-grant), and [[flakes-hs7x]] (headscale mesh).
 
 ## State
-_as of 2026-12-12 11:49 CST_
-state:       active — nix-darwin config pushed (878cb53, refactored in e729e0e); darwin-rebuild build + switch running on sora (b8odron10), downloading 1.7 GiB closure with live cache.nixos.org connections
-where:       commits 2b353db, 878cb53, e729e0e on yjpark/main
-next_action: verify darwin-rebuild switch completes on sora (system defaults + integrated HM), then pull e729e0e (no-op rebuild) and test optional ZeroTier
-open:        GitHub tarballs need a13 proxy (10.0.1.13:21102) on sora; ZeroTier on sora (172.22.1.4) still unanswered on ARP from p2
+_as of 2026-12-12 23:46 CST_
+state:       wrapped — sora switched to nix-darwin (darwin-system-27.05.6aeca6d) and verified
+where:       commits 2b353db, 878cb53, e729e0e, 32edcb8 on yjpark/main
+next_action: none
+open:        ZeroTier on sora (172.22.1.4) ARP unanswered (tracked in flakes-w1lx)
+
+## Stages
+### 2026-12-12 23:46 CST · wrapup
+done:     bootstrapped sora with Nix 3.25 and switched to nix-darwin (system defaults + integrated Home Manager).
+decided:  keep Determinate Nixd via nix.enable = false; share darwin/common.nix with mbp.
+ruled out: standalone HM long-term (superseded by darwin-rebuild).
+where:    darwin/hosts/sora.nix, darwin/common.nix, packs/darwin/default.nix, flake/darwin-configs.nix
 
 ## Hostname (decided)
 Avoid hardware-model names (e.g. 'macmini', 'mbp') so a second Mac mini or a hardware replacement doesn't force awkward names. Keep the existing names (edger, pc, mbp, a13, g1, p2, hub) unchanged.

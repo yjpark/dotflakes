@@ -11,11 +11,18 @@ updated_at: 2026-12-12T14:48:26Z
 Run 'nix flake update' across all inputs (long overdue; main nixpkgs is pinned to April 2026) and rebuild/switch reachable hosts. Follow-up to flakes-bsnz (targeted tailscale 1.106.4 bump).
 
 ## State
-_as of 2026-12-12 05:37 CST_
-state:       active — full update pushed; edger, a13, and p2 ALL boot-staged for 27.05 on next reboot (non-disruptive); hub built & closure copied, awaiting live-switch or reboot; sora switched to nix-darwin; mbp building nix-darwin
-where:       commits f2d706f, fea5d32, d5c3e9a on yjpark/main
-next_action: verify hub switch, apply boot-stage or NIXOS_NO_CHECK=1 per user choice on edger/a13/p2, then finish sora HM
-open:        desktop hosts (edger/a13/p2) hit dbus->broker pre-switch inhibitor on 27.05; edger <-> sora DERP rx 0; p2 local mihomo broken (using a13 proxy)
+_as of 2026-12-12 23:46 CST_
+state:       wrapped — full update pushed; edger, a13, and p2 boot-staged for 27.05 on next reboot; hub built & copied
+where:       commits f2d706f, fea5d32, d5c3e9a, 8bbed06 on yjpark/main
+next_action: none
+open:        hub live-switch (NIXOS_NO_CHECK=1 mise run update-hub) or reboot when convenient; p2 local mihomo broken (OKCloud expired, see flakes-5m3k)
+
+## Stages
+### 2026-12-12 23:46 CST · wrapup
+done:     updated all flake inputs to nixpkgs 27.05, fixed breaking changes (solaar, Podman 6, unfree lists, nixvim, Node 24), boot-staged edger/a13/p2.
+decided:  boot-stage desktops non-disruptively rather than forcing dbus->broker live switch while YJ was AFK.
+ruled out: NIXOS_NO_CHECK=1 live switch on desktops; unused displaylink on p2.
+where:    flake.lock, flake.nix, flake/home-configs.nix, packs/nixos/gui/solaar.nix, packs/nixos/host/podman.nix
 
 ## Plan
 - [x] Run 'nix flake update' across all inputs
