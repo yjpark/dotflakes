@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-11T16:02:14Z
-updated_at: 2026-12-12T04:34:41Z
+updated_at: 2026-12-12T14:48:26Z
 ---
 
 Run 'nix flake update' across all inputs (long overdue; main nixpkgs is pinned to April 2026) and rebuild/switch reachable hosts. Follow-up to flakes-bsnz (targeted tailscale 1.106.4 bump).
@@ -41,3 +41,5 @@ open:        desktop hosts (edger/a13/p2) hit dbus->broker pre-switch inhibitor 
 - Removed unused pkgs.displaylink from nixos/hosts/p2/hardware-configuration.nix (videoDrivers was commented out; Synaptics blocks automated 6.3.0 zip downloads).
 
 - edger: staged 27.05 system for next boot via nixos-rebuild boot (bhlgevbxc); a13 (bjecmotjm) and p2 (bnpu0w0h7) boot-staging in progress.
+
+- yolo container eval fails on 27.05: Node.js 25 support was removed (EOL 2026-06-01) — needs a container package bumped to Node 24/26.

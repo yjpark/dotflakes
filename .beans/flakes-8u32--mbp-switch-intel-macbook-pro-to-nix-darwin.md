@@ -5,14 +5,14 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-12T03:33:13Z
-updated_at: 2026-12-12T14:22:13Z
+updated_at: 2026-12-12T15:00:46Z
 ---
 
 Migrate the Intel MacBook Pro (x86_64-darwin, macOS 15.8.3) from standalone Home Manager to nix-darwin, using the nix-darwin-26.05 release branch matched to nixpkgs-darwin-intel (nixos-26.05, since nixpkgs 26.11 dropped x86_64-darwin). Relates to [[flakes-46vk]] (sora nix-darwin setup).
 
 ## State
-_as of 2026-12-12 22:22 CST_
-state:       active — mbp nix-darwin config pushed and evaluated (e729e0e, darwin-system-26.05); dropped kitty imagemagick dep on Darwin, build + switch in final derivations (bqpfnrcde)
+_as of 2026-12-12 23:00 CST_
+state:       active — mbp nix-darwin config pushed and evaluated (e729e0e, darwin-system-26.05); dropped kitty imagemagick dep, set http2=false + daemon proxy + download-attempts=20, build + switch in final stage (bomht1e25)
 where:       commit e729e0e on yjpark/main
 next_action: verify darwin-rebuild switch completes on mbp, then verify system defaults and integrated Home Manager
 
