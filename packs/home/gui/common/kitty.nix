@@ -1,6 +1,11 @@
-{pkgs, ...}: {
+{ pkgs, lib, ... }: {
   programs.kitty = {
     enable = true;
+    # Drop the optional ImageMagick kitten dependency on Darwin; it pulls in a
+    # large uncached image/video toolchain we don't use (icat still shows PNGs).
+    package = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin (pkgs.kitty.override {
+      imagemagick = null;
+    });
     themeFile = "tokyo_night_night";
     # Kitty doesn't set COLORTERM by default; apps like jjui (lipgloss) use it
     # to detect 24-bit color support. Without it, hex colors fall back to ANSI 16.
