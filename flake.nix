@@ -15,6 +15,8 @@
     nixpkgs-darwin-intel.url = "github:NixOS/nixpkgs/nixos-26.05";
     home-manager.url = "github:nix-community/home-manager";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
+    nix-darwin.url = "github:nix-darwin/nix-darwin/master";
+    nix-darwin.inputs.nixpkgs.follows = "nixpkgs";
     flake-parts.url = "github:hercules-ci/flake-parts";
 
 
@@ -70,6 +72,7 @@
       imports = [
         ./flake/toplevel.nix
         ./flake/nixos-configs.nix
+        ./flake/darwin-configs.nix
         ./flake/home-configs.nix
         ./flake/activate-home.nix
         ./flake/docs.nix

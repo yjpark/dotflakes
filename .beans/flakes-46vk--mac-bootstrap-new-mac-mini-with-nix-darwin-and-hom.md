@@ -1,11 +1,11 @@
 ---
 # flakes-46vk
 title: 'sora: bootstrap Mac mini with nix-darwin and Home Manager'
-status: todo
+status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-11T15:20:52Z
-updated_at: 2026-12-11T17:21:04Z
+updated_at: 2026-12-12T01:51:03Z
 ---
 
 Set up YJ's new Mac mini declaratively using nix-darwin integrated with Home Manager, reusing the existing Home Manager packs. Planning only — hostname chosen ('sora', 空); do not implement until the design is confirmed.
@@ -54,3 +54,8 @@ DECIDED (2026-12-11): **`sora`** (空, "sky") — Japanese romaji codename theme
 - `sora` enrolled in headscale as 100.127.0.6 (ID 6) and Remote Login is enabled; LAN SSH from p2 (10.0.1.185:22) works.
 - Same WireGuard block as mbp: `sora` (Tailscale.app 1.106.4) gets disco pongs from p2/edger (1.96.5) but `rx 0` on mesh TCP. Proven to be a tailscale 1.96.5 ↔ 1.106.4 incompatibility (see flakes-z6d6) — will be resolved once NixOS hosts upgrade tailscale to 1.106.4.
 - ZeroTier on `sora`: authorized as 172.22.1.4 in console, moon installed, but ARP from p2 (172.22.1.5) still goes unanswered (`INCOMPLETE`) — check for Clash Verge TUN / macOS firewall on `sora` during setup.
+
+## Progress (2026-12-12)
+- Added nix-darwin input, flake/darwin-configs.nix (darwinConfigurations.sora), packs/darwin/default.nix (Determinate Nixd kept via nix.enable = false; system.defaults + mtr/nmap/iperf3), darwin/hosts/sora.nix (integrated Home Manager importing home/yjpark.nix), and mise task _switch-darwin.
+- Verified nix eval of .#darwinConfigurations.sora.system.drvPath.
+- sora initial standalone Home Manager activation (yjpark@sora) in progress via a13 proxy before switching to nix-darwin.

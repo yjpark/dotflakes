@@ -6,6 +6,16 @@ description = "Activate Home Manager config"
 depends = ["vcs-status"]
 run = "nix run"
 
+[tasks._switch-darwin]
+description = "Switch nix-darwin config for current macOS host (requires sudo)"
+depends = ["vcs-status"]
+run = """
+_HOST="$(scutil --get LocalHostName)"
+nix build ".#darwinConfigurations.${_HOST}.system"
+sudo ./result/sw/bin/darwin-rebuild switch --flake ".#${_HOST}"
+rm -f result
+"""
+
 [tasks._beans-serve]
 description = "Start beans server"
 run = 'beans-serve --cors-origin "*"'
