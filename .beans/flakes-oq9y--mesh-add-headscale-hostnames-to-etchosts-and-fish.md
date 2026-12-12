@@ -5,7 +5,7 @@ status: completed
 type: feature
 priority: normal
 created_at: 2026-12-12T14:45:36Z
-updated_at: 2026-12-12T14:48:23Z
+updated_at: 2026-12-12T15:46:11Z
 ---
 
 Headscale MagicDNS names (*.yjpark.headscale) resolve via DNS only, so fish's ssh/scp/diag tab-completion misses them (unlike *.yjpark.zerotier which are in /etc/hosts via packs/nixos/host/zerotier/zerotier.nix), and the 'diag' fish function has no custom completions.
@@ -19,3 +19,6 @@ Headscale MagicDNS names (*.yjpark.headscale) resolve via DNS only, so fish's ss
 - Added idempotent marked /etc/hosts block in packs/darwin/default.nix activation script (preserves existing ZeroTier entries).
 - Added programs.fish.completions.diag in packs/home/container/diag.nix for mesh short names.
 Verified evaluation of nixosConfigurations.edger and darwinConfigurations.sora.
+
+## Follow-up
+On nix-darwin, system.activationScripts.headscaleHosts ran before 'networking' (which restores /etc/hosts.before-nix-darwin), so the block was overwritten on mbp. Add deps = [ "networking" "etc" ]; to the Darwin activation script.
