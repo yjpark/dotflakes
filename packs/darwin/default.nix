@@ -20,4 +20,26 @@
       KeyRepeat = 2;
     };
   };
+
+  # Maintain a marked headscale block in /etc/hosts (preserving existing
+  # ZeroTier entries) so fish ssh/scp completion covers mesh FQDNs (flakes-oq9y).
+  system.activationScripts.headscaleHosts.text = ''
+    hosts=/etc/hosts
+    tmp=$(mktemp /tmp/hosts.nix.XXXXXX)
+    if [ -f "$hosts" ]; then
+      sed '/# BEGIN nix-darwin headscale/,/# END nix-darwin headscale/d' "$hosts" > "$tmp"
+    fi
+    cat >> "$tmp" <<'EOF'
+    # BEGIN nix-darwin headscale
+    100.127.0.1   hub.yjpark.headscale
+    100.127.0.2   edger.yjpark.headscale
+    100.127.0.3   a13.yjpark.headscale
+    100.127.0.4   p2.yjpark.headscale
+    100.127.0.5   mbp.yjpark.headscale
+    100.127.0.6   sora.yjpark.headscale
+    # END nix-darwin headscale
+    EOF
+    cp "$tmp" "$hosts"
+    rm -f "$tmp"
+  '';
 }

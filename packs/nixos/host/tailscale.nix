@@ -13,6 +13,17 @@
     key = "";
   };
 
+  # Populate /etc/hosts with mesh headscale FQDNs so fish ssh/scp/diag
+  # completion works even when MagicDNS DNS is unreachable (bean flakes-oq9y).
+  networking.extraHosts = ''
+    100.127.0.1   hub.yjpark.headscale
+    100.127.0.2   edger.yjpark.headscale
+    100.127.0.3   a13.yjpark.headscale
+    100.127.0.4   p2.yjpark.headscale
+    100.127.0.5   mbp.yjpark.headscale
+    100.127.0.6   sora.yjpark.headscale
+  '';
+
   networking.firewall.trustedInterfaces = [ "tailscale0" ];
 
   # Masquerade incus container traffic exiting tailscale0 to the host's mesh

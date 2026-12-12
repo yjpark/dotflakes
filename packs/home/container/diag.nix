@@ -15,4 +15,7 @@
       ssh -i ~/.ssh/yolo_diag -o IdentitiesOnly=yes -o ConnectTimeout=8 -o StrictHostKeyChecking=accept-new yjpark@$target $argv[2..-1]
     '';
   };
+  programs.fish.completions.diag = ''
+    complete -c diag -f -a "hub edger a13 p2 mbp sora" -d "headscale mesh host"
+  '';
 }
