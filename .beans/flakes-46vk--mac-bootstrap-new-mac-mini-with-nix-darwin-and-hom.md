@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-11T15:20:52Z
-updated_at: 2026-12-12T02:09:40Z
+updated_at: 2026-12-12T03:49:39Z
 ---
 
 Set up YJ's new Mac mini declaratively using nix-darwin integrated with Home Manager, reusing the existing Home Manager packs. Planning only — hostname chosen ('sora', 空); do not implement until the design is confirmed.
@@ -13,10 +13,10 @@ Set up YJ's new Mac mini declaratively using nix-darwin integrated with Home Man
 Relates to [[flakes-z6d6]] (MBP standalone Home Manager + Tailscale findings), [[flakes-84s2]] (diag-grant), and [[flakes-hs7x]] (headscale mesh).
 
 ## State
-_as of 2026-12-12 10:09 CST_
-state:       active — nix-darwin config for sora pushed and evaluated (878cb53); darwin-rebuild build + switch running on sora (b8odron10) with connect-timeout=60 via a13 proxy
-where:       commits 2b353db, 878cb53 on yjpark/main
-next_action: verify darwin-rebuild switch completes on sora (system defaults + integrated HM), then test mesh SSH and optional ZeroTier
+_as of 2026-12-12 11:49 CST_
+state:       active — nix-darwin config pushed (878cb53, refactored in e729e0e); darwin-rebuild build + switch running on sora (b8odron10), downloading 1.7 GiB closure with live cache.nixos.org connections
+where:       commits 2b353db, 878cb53, e729e0e on yjpark/main
+next_action: verify darwin-rebuild switch completes on sora (system defaults + integrated HM), then pull e729e0e (no-op rebuild) and test optional ZeroTier
 open:        GitHub tarballs need a13 proxy (10.0.1.13:21102) on sora; ZeroTier on sora (172.22.1.4) still unanswered on ARP from p2
 
 ## Hostname (decided)
