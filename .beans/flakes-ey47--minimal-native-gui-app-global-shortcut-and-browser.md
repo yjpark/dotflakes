@@ -1,0 +1,23 @@
+---
+# flakes-ey47
+title: Minimal native GUI app, global shortcut, and browser/bookmark setup (macOS + Windows)
+status: todo
+type: feature
+created_at: 2026-12-12T14:03:58Z
+updated_at: 2026-12-12T14:03:58Z
+---
+
+Capture YJ's minimal new-machine GUI setup direction (2026-12-12): stay with native apps on Windows rather than WSL, since shells run on Linux hosts over SSH and kudo will become a cross-platform app. Heavy editor use is minimal thanks to agentic tools.
+
+## Pain points to solve declaratively
+1. GUI apps (browsers + terminals only):
+   - macOS: manage via nixpkgs / nix-darwin homebrew.casks (see flakes-w1lx).
+   - Windows: manage via WinGet Configuration (winget configure) or PowerShell DSC for Chrome, Windows Terminal, PowerToys.
+2. Global shortcuts to switch apps:
+   - macOS: Raycast/Alfred or skhd/Karabiner-Elements + declarative config; or system.defaults com.apple.symbolichotkeys.
+   - Windows: PowerToys (Run / Keyboard Manager / FancyZones) JSON settings under %LOCALAPPDATA%\Microsoft\PowerToys, or AutoHotkey script.
+3. Browser settings & bookmarks:
+   - Near-term: evaluate Chrome managed policies / preferences.json (or nix-darwin system.defaults) for a minimal, reproducible browser setup.
+   - Longer-term: manage bookmarks in YJ's own ~/.irori and open them via a quick launcher instead of relying on browser sync.
+
+Relates to [[flakes-w1lx]] (nix-darwin service coverage), [[flakes-tnjz]] (x1 WSL - may be superseded by native-only approach), and [[flakes-5s7l]] (diag-ssh for Windows OpenSSH).
