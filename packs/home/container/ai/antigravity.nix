@@ -44,18 +44,12 @@ let
     };
   };
 
-  # kudo's harness-neutral skills (puppet mode), linked into agy's global
-  # skills root. Same list as the Claude Code install; filtered by existence
-  # so an older kudo pin still evaluates.
-  kudoSkills = builtins.filter
-    (name: builtins.pathExists (flake.inputs.kudo + "/.claude/skills/${name}"))
-    [
-      "kudo-session-list"
-      "kudo-puppet-enter"
-      "kudo-puppet-exit"
-      "kudo-puppet-drive"
-      "kudo-puppet-release"
-    ];
+  # kudo's harness-neutral skills, linked into agy's global skills root.
+  # Auto-discovered from the kudo flake (same set as the Claude Code install).
+  kudoSkillsDir = flake.inputs.kudo + "/.claude/skills";
+  kudoSkills = lib.attrNames (
+    lib.filterAttrs (_: type: type == "directory") (builtins.readDir kudoSkillsDir)
+  );
 in
 {
   home.packages = [ agy-powerline ];
@@ -65,7 +59,7 @@ in
       (name: {
         name = ".gemini/config/skills/${name}";
         value = {
-          source = flake.inputs.kudo + "/.claude/skills/${name}";
+          source = kudoSkillsDir + "/${name}";
           recursive = true;
         };
       })
