@@ -1,10 +1,11 @@
 ---
 # flakes-f069
 title: Share host /nix/store and nix-daemon with yolo Incus container
-status: todo
+status: in-progress
 type: feature
+priority: normal
 created_at: 2026-12-13T14:54:18Z
-updated_at: 2026-12-13T14:54:18Z
+updated_at: 2026-12-13T15:06:55Z
 ---
 
 From puppet controller prompt #2: Right now, yolo (the Incus container) has its own separate /nix/store, which takes extra disk space and slows down builds. Set up the yolo Incus container to use the host's nix-daemon and /nix/store to make it faster and save space.
@@ -28,7 +29,12 @@ From puppet controller prompt #2: Right now, yolo (the Incus container) has its 
 - Restarting yolo kills the running agent session; needs a maintenance window or handoff before restart.
 - Alternative to evaluate: host binary cache (mixins/nixos/services/nix-serve.nix already exists) speeds up builds without store/GC coupling, but does not save container disk space.
 
-- [ ] Decide GC-root strategy + confirm maintenance window for yolo restart
-- [ ] Obtain diag-grant self on edger
-- [ ] Implement host Incus device config + yolo NixOS config
-- [ ] Restart yolo and verify builds use host store/daemon
+## Confirmed plan (puppet prompt #4)
+
+- [ ] Sync yolo to same nixpkgs as edger (27.05.20261209.a349d4b) — already the case in current flake eval; switch yolo once current 26.05->27.05 build finishes
+- [ ] Host mixin mixins/nixos/services/incus-shared-store: GC-root sync timer + idempotent attach script
+- [ ] Container config nixos/containers/yolo/shared-store.nix: mask local nix-daemon socket/service (applied at maintenance-window switch)
+- [ ] Update incus-launch-yolo.bash to attach nix-store (ro) + nix-daemon-socket on fresh launches
+- [ ] Build/eval yolo with shared-store config, run packs-shareable check, commit + push
+- [ ] Apply non-disruptive host-side prep on edger (GC-root timer only; do NOT restart yolo)
+- [ ] Maintenance window (YJ go-ahead): attach devices on edger, restart yolo, switch, verify builds hit host store

@@ -1,0 +1,22 @@
+{ config, lib, ... }:
+# Use the host's /nix/store and nix-daemon inside the yolo Incus container
+# (bean flakes-f069; host side: mixins/nixos/services/incus-shared-store).
+#
+# Keep disabled until YJ's maintenance window: on edger, run
+#   sudo incus-yolo-attach-shared-store yolo
+#   sudo systemctl start incus-yolo-gc-roots.service
+# then restart yolo and switch. Masking the local daemon before the host
+# socket is bind-mounted would leave the container without a Nix daemon.
+{
+  options.services.incus-shared-store.enable = lib.mkEnableOption
+    "sharing the host's read-only /nix/store and nix-daemon socket";
+
+  config = lib.mkIf config.services.incus-shared-store.enable {
+    # The host's daemon socket is bind-mounted at /nix/var/nix/daemon-socket/socket;
+    # never start a local daemon that would try to bind or unlink that socket.
+    nix.daemon.enable = false;
+    # /nix/store is a read-only bind mount of the host's store.
+    nix.optimise.automatic = false;
+    environment.variables.NIX_REMOTE = "daemon";
+  };
+}
