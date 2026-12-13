@@ -1,23 +1,22 @@
 ---
 # flakes-tcsb
 title: 'macOS: keep Dock-pinned Home Manager apps on the upgraded version'
-status: in-progress
+status: completed
 type: task
+priority: normal
 created_at: 2026-12-13T04:10:26Z
-updated_at: 2026-12-13T04:10:26Z
+updated_at: 2026-12-13T05:31:45Z
 ---
 
 Re-point Dock persistentApps entries that resolved linkApps symlinks to /nix/store/<hash> to the stable ~/Applications/Home Manager Apps/<App>.app path via dockutil, so copyApps upgrades are picked up.
 
 ## State
-_as of 2026-12-13 12:24 CST_
-state:       active — mbp verified; sora switch (c238dab) in flight (remote PID 71943, bg task buw0c00hi)
+_as of 2026-12-13 13:32 CST_
+state:       completed
 what:        Keep Dock-pinned Home Manager apps on the upgraded version by re-pointing /nix/store Dock tiles to the stable copyApps path.
-where:       packs/home/gui/darwin/dock.nix committed + pushed as c238dab; deployed and verified on mbp (0 store-pinned Dock entries); sora switch running ~12 min.
+where:       packs/home/gui/darwin/dock.nix deployed via c238dab; 0 store-pinned Dock entries on both mbp and sora.
 decided:     Use copyApps' stable ~/Applications/Home Manager Apps/<App>.app path + idempotent dockutil relink after copyApps → old linkApps tiles stored versioned /nix/store paths.
-open:        Is sora's switch (PID 71943 / buw0c00hi) stuck on a slow fetch/build of dockutil for aarch64-darwin?
-             Controller prompt #5 not yet replied to (needs `--seq 5` + PUPPET REPLY #5 once sora finishes).
-next_action: Check sora switch buw0c00hi, then reply PUPPET REPLY #5 to controller bd16ac6d… · who: agent
+next_action: none
 
 ## Handover
 _as of 2026-12-13 12:24 CST · 65149760-a55e-45df-9202-93cb11493375_
@@ -36,3 +35,8 @@ decided:  Rewrite only persistentApps tiles pointing at file:///nix/store/* whos
 ruled out: Managing the whole Dock via system.defaults.dock.persistent-apps — would wipe manually pinned Dock items on every switch.
 where:    packs/home/gui/darwin/dock.nix, commit c238dab on yjpark/main.
 session:  65149760-a55e-45df-9202-93cb11493375
+
+## Summary of Changes
+
+- Added packs/home/gui/darwin/dock.nix (relinkDockApps activation after copyApps): scans dockutil --list for persistentApps entries pointing at file:///nix/store/* and re-points any matching copied Home Manager app to ~/Applications/Home Manager Apps/<App>.app via dockutil --replacing --no-restart, then refreshes the Dock.
+- Deployed via commit c238dab: verified 0 store-pinned Dock entries on both mbp and sora. Existing Dock pins now follow future copyApps upgrades (restart a running app to pick up the new binary).
