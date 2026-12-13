@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T14:54:18Z
-updated_at: 2026-12-13T15:06:55Z
+updated_at: 2026-12-13T15:28:43Z
 ---
 
 From puppet controller prompt #2: Right now, yolo (the Incus container) has its own separate /nix/store, which takes extra disk space and slows down builds. Set up the yolo Incus container to use the host's nix-daemon and /nix/store to make it faster and save space.
@@ -36,5 +36,5 @@ From puppet controller prompt #2: Right now, yolo (the Incus container) has its 
 - [ ] Container config nixos/containers/yolo/shared-store.nix: mask local nix-daemon socket/service (applied at maintenance-window switch)
 - [ ] Update incus-launch-yolo.bash to attach nix-store (ro) + nix-daemon-socket on fresh launches
 - [ ] Build/eval yolo with shared-store config, run packs-shareable check, commit + push
-- [ ] Apply non-disruptive host-side prep on edger (GC-root timer only; do NOT restart yolo)
+- [x] Apply non-disruptive host-side prep on edger (switched edger, GC-root timer active, 111 roots registered; yolo NOT restarted)
 - [ ] Maintenance window (YJ go-ahead): attach devices on edger, restart yolo, switch, verify builds hit host store
