@@ -7,7 +7,8 @@
   # MCP:       http://10.100.0.4:8080/mcp (https://bifrost.<host>.yjpark.org/mcp)
   # Data:      /var/lib/bifrost -> /app/data (SQLite + config.json)
 
-  systemd.tmpfiles.rules = [ "d /var/lib/bifrost 0755 root root -" ];
+  # Bifrost runs as UID:GID 1000:0 inside the OCI image and requires /app/data writable.
+  systemd.tmpfiles.rules = [ "d /var/lib/bifrost 0775 1000 root -" ];
 
   virtualisation.podman.enable = true;
   virtualisation.oci-containers.backend = "podman";
