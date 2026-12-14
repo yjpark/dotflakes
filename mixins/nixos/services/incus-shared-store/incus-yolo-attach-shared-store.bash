@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 
-# Attach the host's read-only /nix/store and nix-daemon socket to an Incus
-# NixOS container (default: yolo). Safe to re-run; does not restart the
-# container — YJ restarts it during the agreed maintenance window (flakes-f069).
+# Attach the host's read-only /nix/store and a proxy for its nix-daemon socket
+# to an Incus NixOS container (default: yolo). Safe to re-run; does not restart
+# the container.
 
 set -euo pipefail
 
@@ -26,11 +26,13 @@ for c in "${containers[@]}"; do
     echo "added nix-store (read-only) to $c"
   fi
 
-  if [ "$(incus config device get "$c" nix-daemon-socket path 2>/dev/null || true)" != "/nix/var/nix/daemon-socket/socket" ]; then
+  if [ "$(incus config device get "$c" nix-daemon-socket listen 2>/dev/null || true)" != "unix:/nix/var/nix/daemon-socket/socket" ]; then
     incus config device remove "$c" nix-daemon-socket >/dev/null 2>&1 || true
-    incus config device add "$c" nix-daemon-socket disk \
-      source=/nix/var/nix/daemon-socket/socket path=/nix/var/nix/daemon-socket/socket
-    echo "added nix-daemon-socket to $c"
+    incus config device add "$c" nix-daemon-socket proxy \
+      listen=unix:/nix/var/nix/daemon-socket/socket \
+      connect=unix:/nix/var/nix/daemon-socket/socket \
+      bind=instance mode=0666
+    echo "added nix-daemon-socket proxy to $c"
   fi
 
   echo "NOTE: restart $c ('incus restart $c') to apply the mounts, then switch its NixOS config."

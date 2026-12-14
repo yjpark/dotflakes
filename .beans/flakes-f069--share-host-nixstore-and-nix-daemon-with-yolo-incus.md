@@ -19,7 +19,7 @@ From puppet controller prompt #2: Right now, yolo (the Incus container) has its 
 1. Mount host /nix/store read-only into yolo:
    incus config device add yolo nix-store disk source=/nix/store path=/nix/store readonly=true
 2. Expose the host daemon socket:
-   incus config device add yolo nix-daemon-socket proxy listen=tcp:127.0.0.1:... or unix disk source=/nix/var/nix/daemon-socket/socket path=/nix/var/nix/daemon-socket/socket
+   incus config device add yolo nix-daemon-socket proxy listen=unix:/nix/var/nix/daemon-socket/socket connect=unix:/nix/var/nix/daemon-socket/socket bind=instance mode=0666
 3. Container NixOS config (nixos/containers/yolo/): disable local nix-daemon.socket/service so it doesn't conflict with the bind-mounted host socket; ensure nix.settings.trusted-users matches host; test nix build + nixos-rebuild switch.
 4. GC safety: host nix-collect-garbage must not delete yolo's live system/profile paths. Either register yolo's /nix/var/nix/profiles as GC roots on the host (e.g. a host systemd timer running nix-store --add-root for container profiles) or document that host GC -d will break yolo.
 5. Restart required: mounting over /nix/store on a running container requires restarting yolo (incus restart yolo), which kills active agent sessions and kudo services.
@@ -38,3 +38,9 @@ From puppet controller prompt #2: Right now, yolo (the Incus container) has its 
 - [ ] Build/eval yolo with shared-store config, run packs-shareable check, commit + push
 - [x] Apply non-disruptive host-side prep on edger (switched edger, GC-root timer active, 111 roots registered; yolo NOT restarted)
 - [ ] Maintenance window (YJ go-ahead): attach devices on edger, restart yolo, switch, verify builds hit host store
+
+## Startup fix (2026-12-14)
+- The nix-daemon socket `disk` bind mount made LXC abort with `ENXIO`; Unix sockets must use an Incus `proxy` device instead.
+- Replaced it with a container-side Unix proxy (`bind=instance`, `mode=0666`) in the live yolo config and the idempotent attach script.
+- yolo starts successfully; `/nix/store` is read-only and both root and `yj` can query the host daemon with `nix store info`.
+- `mise run build-host` passes on edger.

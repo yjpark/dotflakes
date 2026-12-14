@@ -4,8 +4,9 @@
 #
 # Host-side pieces:
 #   incus-yolo-attach-shared-store  idempotently adds the read-only nix-store
-#                                   and nix-daemon-socket disk devices to a
-#                                   container (takes effect on next restart).
+#                                   disk device and nix-daemon-socket proxy
+#                                   device to a container (takes effect on next
+#                                   restart).
 #   incus-yolo-gc-roots             registers the container's system and user
 #                                   profiles under /nix/var/nix/gcroots/incus-*
 #                                   so host GC never deletes container paths.

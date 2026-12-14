@@ -9,6 +9,7 @@ private/
 .serena/
 # session-touched.py log (pickup banner's "not handed off")
 .claude/state/
+.claude/.settings.local.json.lock
 patches/
 clarified/
 organized/
