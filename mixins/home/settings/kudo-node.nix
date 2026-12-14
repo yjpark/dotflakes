@@ -3,30 +3,6 @@
 { config, flake, lib, pkgs, ... }:
 let
   cfg = config.services.kudo-node;
-  kudo-mcp = pkgs.writeShellApplication {
-    name = "kudo-mcp";
-    runtimeInputs = [ pkgs.coreutils pkgs.gawk ];
-    text = ''
-      if [ -z "''${KUDO_SESSION_ID:-}" ]; then
-        parent_start=$(awk '{print $22}' "/proc/$PPID/stat")
-        KUDO_SESSION_ID=$(printf '%s' "$PPID:$parent_start:$PWD" | sha256sum | cut -d ' ' -f1)
-        export KUDO_SESSION_ID
-      fi
-      set -a
-      for env_file in "$HOME/.config/kudo/hub.env" /run/secrets/kudo-hub-user.env; do
-        if [ -r "$env_file" ]; then
-          # shellcheck disable=SC1090
-          . "$env_file"
-        fi
-      done
-      set +a
-      export KUDO_HUB_ADDR="''${KUDO_HUB_ADDR:-${cfg.hubAddr}}"
-      ${lib.optionalString (cfg.privateKeyFile != null) ''
-        export HUB_PRIVATE_KEY_FILE="''${HUB_PRIVATE_KEY_FILE:-${cfg.privateKeyFile}}"
-      ''}
-      exec ${cfg.package}/bin/kudo-shim "$@"
-    '';
-  };
 in
 {
   imports = [ flake.inputs.kudo.homeModules.kudo-node ];
@@ -42,10 +18,16 @@ in
   };
 
   config = {
-    home.packages = lib.mkIf cfg.enable [ kudo-mcp ];
+    kudoMcp = lib.mkIf cfg.enable {
+      enable = true;
+      package = cfg.package;
+      hubAddr = cfg.hubAddr;
+      privateKeyFile = cfg.privateKeyFile;
+    };
+
     programs.claude-code.mcpServers = lib.mkIf cfg.enable {
       kudo = {
-        command = "${kudo-mcp}/bin/kudo-mcp";
+        command = "${config.kudoMcp.wrapper}/bin/kudo-mcp";
         args = [ ];
         env.KUDO_AGENT_HARNESS = "claude";
       };

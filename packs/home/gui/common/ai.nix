@@ -21,4 +21,5 @@ let
 in
 {
   home.packages = [ antigravity ];
+  kudoMcp.enable = true;
 }

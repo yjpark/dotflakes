@@ -1,5 +1,4 @@
 { config
-, flake
 , lib
 , pkgs
 , ...
@@ -35,46 +34,13 @@ let
       mainProgram = "agy-powerline";
     };
   });
-
-  kudoMcp = lib.optionalAttrs (lib.attrByPath [ "services" "kudo-node" "enable" ] false config) {
-    kudo = {
-      command = "${config.home.profileDirectory}/bin/kudo-mcp";
-      args = [ ];
-      env.KUDO_AGENT_HARNESS = "agy";
-    };
-  };
-
-  # kudo's harness-neutral skills, linked into agy's global skills root.
-  # Auto-discovered from the kudo flake (same set as the Claude Code install).
-  kudoSkillsDir = flake.inputs.kudo + "/.claude/skills";
-  kudoSkills = lib.attrNames (
-    lib.filterAttrs (_: type: type == "directory") (builtins.readDir kudoSkillsDir)
-  );
 in
 {
   home.packages = [ agy-powerline ];
 
-  home.file = builtins.listToAttrs
-    (map
-      (name: {
-        name = ".gemini/config/skills/${name}";
-        value = {
-          source = kudoSkillsDir + "/${name}";
-          recursive = true;
-        };
-      })
-      kudoSkills) // {
-    ".gemini/config/mcp_config.json" = {
-      force = true;
-      text = builtins.toJSON {
-        mcpServers = kudoMcp;
-      };
-    };
-
-    ".agy-powerline/statusline.config.json" = {
-      force = true;
-      source = ./agy-powerline.config.json;
-    };
+  home.file.".agy-powerline/statusline.config.json" = {
+    force = true;
+    source = ./agy-powerline.config.json;
   };
 
   # Install/update the bundled statusline.js into ~/.agy-powerline and wire
