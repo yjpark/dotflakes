@@ -85,6 +85,12 @@ run = """
 NIX_SSHOPTS="-o IdentitiesOnly=yes -o IdentityFile=$HOME/.ssh/hub-deploy-ed25519" nixos-rebuild switch --flake .#hub.yjpark.org --target-host root@hub.yjpark.org
 """
 
+[tasks.hub-authelia-notify]
+description = "Show Authelia filesystem notifications from hub.yjpark.org"
+run = """
+ssh -o IdentitiesOnly=yes -o IdentityFile="$HOME/.ssh/hub-deploy-ed25519" root@hub.yjpark.org cat /var/lib/authelia-main/notification.txt
+"""
+
 [tasks.restart-onecli]
 description = "Restart OneCLI inside its incus container and reseed"
 run = """
