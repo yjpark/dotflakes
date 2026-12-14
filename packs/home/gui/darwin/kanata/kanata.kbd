@@ -1,0 +1,308 @@
+;; ===========================================================================
+;; kanata — global keyboard shortcuts on macOS (replaces BetterTouchTool)
+;;
+;; Ported from the old BTT preset
+;; (~/projects/yjpark/dotnix/backup/BetterTouchTool/Default.bttpreset):
+;;   * Global "quick switcher": ctrl+alt+<key> focuses/launches an app.
+;;   * Per-app ctrl+<number> -> cmd+<number> (Chrome/Safari/Obsidian/Slack).
+;;     kanata has no notion of the frontmost app, so this is now GLOBAL.
+;;   * alt+tab -> cmd+tab.
+;;
+;; Intentional divergences from the preset: Slack was shift+alt there and is on
+;; ctrl+alt here like everything else, and the VS Code / Cursor bindings are
+;; dropped.
+;;
+;; Not from the preset: shift+ctrl+alt+r live-reloads this file. Applying a
+;; config change otherwise means restarting a root LaunchDaemon, which needs
+;; sudo — `lrld` keeps day-to-day edits working without it. It re-reads the
+;; --cfg path, so it picks up the new store symlink after `nix run .`; a config that fails to parse is rejected
+;; and the running one stays live ("live reload failed" in the log). The chord
+;; plays a sound for the outcome — Glass reloaded, Basso rejected, Funk nothing
+;; logged — because otherwise there is no way to tell a reload from a binding
+;; that silently does nothing.
+;;
+;; IMPORTANT — key names here are PHYSICAL (US ANSI) positions, because kanata
+;; sits below the macOS keyboard layout. The macOS layout on this machine is
+;; Dvorak, so the letter you actually see printed/typed differs from the name
+;; used here. Both are given in the comments as `physical (dvorak)`.
+;;
+;; MODIFIERS — kanata *seizes* the keyboard, which bypasses System Settings >
+;; Keyboard > Modifier Keys on the way in, and its output then goes back through
+;; that same remapping on the way out (the Karabiner virtual keyboard is itself
+;; a device with its own Modifier Keys entry). Remapping in two places cancels
+;; out in confusing ways, so the swap lives HERE and the virtual keyboard is
+;; left at macOS defaults. The internal keyboard's macOS remap is deliberately
+;; left in place: it is inert while kanata has the device seized, and takes over
+;; as a failsafe if kanata ever stops.
+;;
+;; The upshot, for reading everything below — what you press vs. what kanata
+;; calls it vs. what applications end up seeing:
+;;
+;;     you press      kanata (physical)   apps see
+;;     Caps Lock      caps                Control
+;;     Control        lctl / rctl         Caps Lock
+;;     Command        lmet / rmet         Option
+;;     Option         lalt / ralt         Command
+;;
+;; So "ctrl+alt+t" in day-to-day terms is physically caps + command + k.
+;;
+;; FN ROW — brightness/volume/media are NOT free. The fn row on an Apple
+;; internal keyboard sends plain f1..f12 on the standard HID keyboard page;
+;; what turns f1 into "brightness down" is a translation macOS applies on the
+;; way out, keyed to the *Apple top case* device. Seizing the keyboard takes
+;; those events before that happens, and kanata re-emits them through the
+;; Karabiner virtual keyboard — a generic device macOS will not apply the
+;; translation to. Result: every fn-row key becomes a literal function key and
+;; the printed legend lies. The mapping therefore has to be redone here, the
+;; same way Karabiner-Elements ships an explicit `fn_function_keys` block.
+;;
+;; The real `fn` key cannot help: it lives on a separate HID interface
+;; (usage page 0xFF00) that kanata never grabs, so it is invisible to every
+;; predicate here and `fn+f1` is indistinguishable from `f1`. Plain f1..f12 are
+;; on ctrl+alt+<fkey> instead, wrapped in `unmod` so the app sees a bare F-key
+;; rather than ctrl+alt+F-key.
+;;
+;; Managed by home-manager: packs/home/gui/darwin/kanata/default.nix.
+;; Do not edit ~/.config/kanata/kanata.kbd — it is a read-only store symlink.
+;; ===========================================================================
+
+(defcfg
+  ;; Keys absent from defsrc still pass through untouched. Keeps defsrc small.
+  process-unmapped-keys yes
+
+  ;; Required for the (cmd ...) actions that launch applications.
+  danger-enable-cmd yes
+
+  ;; defoverrides emits its replacement as a tap instead of a held key. Without
+  ;; this, releasing ctrl before the number leaks a bare number keypress; the
+  ;; overrides below are all "switch to tab N" style taps, so a tap is correct.
+  override-release-on-activation yes
+
+  log-layer-changes no
+
+  ;; EXTERNAL KEYBOARDS — with no filter here, kanata grabs *every* keyboard and
+  ;; applies this one config to all of them. There are no per-device layers: the
+  ;; only device controls kanata has are these two whole-device filters (no
+  ;; `defdevice`, on any platform, as of 1.11), so a second keyboard either gets
+  ;; the entire config or none of it.
+  ;;
+  ;; Resolved 2026-09-22, when the first one arrived: a Mac-layout board
+  ;; ("Gaming KB", hash 0xA2B4C11DA130012F). Nothing to do — same modifier
+  ;; order as the internal keyboard, so the swap below is already right for it,
+  ;; and its fn row works whether it sends f1..f12 (the fn-row block catches
+  ;; them) or real consumer usages (process-unmapped-keys passes them through).
+  ;; It gets the quick switcher for free. Do NOT also give such a board a
+  ;; System Settings > Modifier Keys entry: that entry is inert while kanata
+  ;; holds the device, and applies the swap a second time if kanata ever stops.
+  ;; The internal keyboard's entry is the deliberate exception (see header).
+  ;;
+  ;; A PC-layout board is the case that still needs work, and the reason is
+  ;; sharper than "the swap is likely wrong" — it is wrong in a specific,
+  ;; already-correct-by-default way. Win/Alt sit in the opposite order from
+  ;; Option/Command, so stock macOS on a PC board *already* produces the
+  ;; arrangement this config's swap produces on a Mac board:
+  ;;
+  ;;                            ctrl-pos   next   next to Space
+  ;;     Mac board + this cfg   CapsLock   Cmd    Opt
+  ;;     PC board, stock macOS  Control    Cmd    Opt      <- already matches
+  ;;     PC board + this cfg    CapsLock   Opt    Cmd      <- backwards
+  ;;
+  ;; So a PC board wants the caps/ctrl half and NOT the alt/cmd half, which is
+  ;; exactly the split kanata cannot express. Cheapest fix first: many such
+  ;; boards have a firmware Mac mode (Fn+M / Fn+A / a DIP switch) that swaps
+  ;; Win/Alt in hardware — turn that on and the board becomes the resolved case
+  ;; above, with no config change. Failing that, exclude it (below) and redo
+  ;; caps/ctrl per-device in System Settings > Keyboard > Modifier Keys; the
+  ;; cost is that the quick switcher stops working on that board, which is why
+  ;; this is not on by default. Its fn row is legended F1..F12 and works
+  ;; natively once excluded.
+  ;;
+  ;; HOTPLUG — kanata 1.11 enumerates devices at startup only. A keyboard
+  ;; connected while it is already running is NOT grabbed: the config appears
+  ;; to do nothing on that board, with no log line saying so (`kanata --list`
+  ;; still shows it, but that is a separate process asking macOS, not proof the
+  ;; daemon holds it). Fix is `kanata-ctl restart`, which needs sudo. The
+  ;; shift+ctrl+alt+r live reload does not help — and for the same reason, nor
+  ;; does it apply a change to the filters below, since those are read when
+  ;; devices are opened. Any edit to this block means a restart, not an `lrld`.
+  ;;
+  ;; Names here are a trap: `kanata --list` printed this board as "Gaming KB "
+  ;; with a trailing space, and listed it twice (two HID interfaces, one hash).
+  ;; Prefer the hash — it is accepted in place of a name and covers both rows.
+  ;;
+  ;; macos-dev-names-exclude ("0xA2B4C11DA130012F")
+)
+
+;; ---------------------------------------------------------------------------
+;; Modifier predicates. `input real` tests the PHYSICAL key, i.e. the defsrc
+;; side of the swap above — NOT what the key ends up producing. Hence `caps`
+;; where you'd expect ctrl, and `lmet` where you'd expect alt.
+;; ---------------------------------------------------------------------------
+(defvar
+  ;; "ctrl+alt" = Caps Lock + Command.
+  ca (and (input real caps)
+          (or (input real lmet) (input real rmet)))
+  ;; "shift+ctrl+alt" = Shift + Caps Lock + Command, i.e. $ca plus Shift. This
+  ;; was shift+ctrl+cmd (…+ Option), which is a trap: `cmd` and `alt` name
+  ;; different physical keys in the two chords, so you reach for Command out of
+  ;; habit and the predicate is silently false. Sharing $ca's modifiers removes
+  ;; the choice. Overlapping is safe — only h and o sit behind this, and neither
+  ;; is a quick-switcher key, so $ca can never claim them.
+  ;;
+  ;; `input real` only sees keys listed in defsrc (config.adoc: "this will check
+  ;; against the defsrc inputs") — process-unmapped-keys does NOT make a key
+  ;; visible here. Both shifts are therefore in defsrc, mapped to themselves,
+  ;; purely so this predicate can observe them. Leaving them out is silent: the
+  ;; config still parses and `--check` still passes, the predicate is just never
+  ;; true, so every binding behind it does nothing at all.
+  sca (and (or (input real lsft) (input real rsft))
+           (input real caps)
+           (or (input real lmet) (input real rmet)))
+)
+
+;; ---------------------------------------------------------------------------
+;; App activation. kanata runs as root out of a LaunchDaemon, so it cannot call
+;; `open` directly — a root process has no Aqua session. /usr/local/bin/kanata-open
+;; re-enters the console user's GUI session (see default.nix).
+;;   -hm <AppName>   Home Manager app: focus the running instance if there is
+;;                   one (by bundle id), else launch the current
+;;                   ~/Applications/Home Manager Apps build by path — never a
+;;                   second instance, which LaunchServices would pick when the
+;;                   path belongs to an older /nix/store build.
+;;   -b <bundle-id>  /Applications app: focus the running instance instead of
+;;                   opening a second copy.
+;; ---------------------------------------------------------------------------
+(defalias
+  finder   (cmd /usr/local/bin/kanata-open -b com.apple.finder)
+  obsidian (cmd /usr/local/bin/kanata-open -hm Obsidian)
+  zed      (cmd /usr/local/bin/kanata-open -hm Zed)
+  safari   (cmd /usr/local/bin/kanata-open -b com.apple.Safari)
+  kitty    (cmd /usr/local/bin/kanata-open -hm kitty)
+  chrome   (cmd /usr/local/bin/kanata-open -b com.google.Chrome)
+  zoom     (cmd /usr/local/bin/kanata-open -b us.zoom.xos)
+  wezterm  (cmd /usr/local/bin/kanata-open -hm WezTerm)
+  slack    (cmd /usr/local/bin/kanata-open -b com.tinyspeck.slackmacgap)
+  ;; The personal terminal (was Terminal.app).
+  alacritty (cmd /usr/local/bin/kanata-open -hm Alacritty)
+  ;; Was Claude Desktop; now the Claude Code session chooser in Hammerspoon (cc-panel.lua,
+  ;; bean yj-e78f in notes). `-g`: hand the URL over without bringing Hammerspoon forward.
+  ccjump   (cmd /usr/local/bin/kanata-open -g hammerspoon://cc-chooser)
+  ;; Claude Desktop is back on its own key (d, physical h) next to the chooser on c.
+  claude   (cmd /usr/local/bin/kanata-open -b com.anthropic.claudefordesktop)
+
+  ;; Not an `open`, so it gets its own helper — see default.nix. Needs an
+  ;; Automation grant (osascript -> System Events) the first time it fires.
+  darkmode (cmd /usr/local/bin/kanata-dark-mode)
+
+  ;; `lrld` itself is silent apart from a log line, so pair it with a helper
+  ;; that turns that line into a sound. Ping first: it only samples the log
+  ;; from a background thread, and a successful reload swaps the layout out
+  ;; from under whatever is left of this `multi`.
+  reload (multi (cmd /usr/local/bin/kanata-reload-ping) lrld)
+)
+
+;; ---------------------------------------------------------------------------
+;; Quick switcher. Each key keeps its normal output unless the trigger
+;; modifiers are physically held.
+;;                            physical (dvorak)
+;; ---------------------------------------------------------------------------
+(defalias
+  sw-grv (switch ($ca) @wezterm  break () grv break)  ;; `   (`)  WezTerm
+  sw-a   (switch ($ca) @finder   break () a   break)  ;; a   (a)  Finder
+  sw-s   (switch ($ca) @obsidian break () s   break)  ;; s   (o)  Obsidian
+  sw-d   (switch ($ca) @zed      break () d   break)  ;; d   (e)  Zed
+  sw-u   (switch ($ca) @safari   break () u   break)  ;; u   (g)  Safari
+  sw-i   (switch ($ca) @ccjump   break () i   break)  ;; i   (c)  Claude Code session chooser
+  sw-k   (switch ($ca) @kitty    break () k   break)  ;; k   (t)  kitty
+  sw-m   (switch ($ca) @chrome   break () m   break)  ;; m   (m)  Google Chrome
+  sw-sl  (switch ($ca) @zoom     break () /   break)  ;; /   (z)  zoom.us
+  sw-scl (switch ($ca) @slack    break () ;   break)  ;; ;   (s)  Slack
+  sw-r   (switch ($ca) @alacritty break () r  break)  ;; r   (p)  Alacritty (personal)
+
+  ;; h shares a key: shift+ctrl+alt is dark mode, so $sca must be tested before $ca.
+  sw-h   (switch ($sca) @darkmode break ($ca) @claude break () h break)   ;; h   (d)  Claude Desktop; dark mode on shift+ctrl+alt
+  sw-o   (switch ($sca) @reload   break () o break)   ;; o   (r)  reload cfg [shift+ctrl+alt]
+)
+
+;; ---------------------------------------------------------------------------
+;; fn row — restores what seizing the keyboard took away (see header). Same
+;; `switch` shape as the quick switcher but inverted: the *unmodified* press is
+;; the special action, since that is what the keycap promises. ctrl+alt+<fkey>
+;; is the escape hatch back to a plain function key.
+;;
+;; f1/f2 and f7..f12 are real HID media usages, emitted by the virtual keyboard
+;; and handled by macOS directly. f3/f4 have no such usage — Mission Control and
+;; Spotlight are Apple-private — so they are emulated by firing the System
+;; Settings keyboard shortcut instead. That makes them the fragile two: they
+;; break if those shortcuts are rebound. Mission Control is ctrl+tab on this
+;; machine, NOT the stock ctrl+up (checked via AppleSymbolicHotKeys key 32);
+;; Spotlight is stock cmd+space (key 64 unset).
+;;
+;; f5 (dictation) is Apple-private too, with no stock shortcut, so System
+;; Settings > Keyboard > Dictation > Shortcut is set to Customize… ⌥⌘5 and f5
+;; fires that (23 Nov 2026). The recorder shows the post-kanata combo, so it
+;; reads ⌥⌘5 whatever physical keys were pressed. Breaks if that is rebound.
+;; f6 (do-not-disturb) is deliberately absent: no shortcut to fall back on;
+;; process-unmapped-keys passes it through as a literal F6.
+;;
+;; Modifiers on the output side are the plain macOS ones, because the virtual
+;; keyboard is left at defaults: `C-` really is Control and `M-` really is
+;; Command, unlike the physically-swapped keys the rest of this file talks about.
+;; ---------------------------------------------------------------------------
+(defalias
+  fn1  (switch ($ca) (unmod f1)  break () brdn  break)  ;; brightness down
+  fn2  (switch ($ca) (unmod f2)  break () brup  break)  ;; brightness up
+  fn3  (switch ($ca) (unmod f3)  break () C-tab break)  ;; Mission Control
+  fn4  (switch ($ca) (unmod f4)  break () M-spc break)  ;; Spotlight
+  fn5  (switch ($ca) (unmod f5)  break () A-M-5 break)  ;; Dictation (⌥⌘5)
+  fn7  (switch ($ca) (unmod f7)  break () prev  break)  ;; previous track
+  fn8  (switch ($ca) (unmod f8)  break () pp    break)  ;; play / pause
+  fn9  (switch ($ca) (unmod f9)  break () next  break)  ;; next track
+  fn10 (switch ($ca) (unmod f10) break () mute  break)  ;; mute
+  fn11 (switch ($ca) (unmod f11) break () vold  break)  ;; volume down
+  fn12 (switch ($ca) (unmod f12) break () volu  break)  ;; volume up
+)
+
+(defsrc
+  ;; modifier swap — replaces what System Settings used to do (see header)
+  caps    lctl   rctl   lalt   ralt   lmet   rmet
+  ;; passed through unchanged; here only so $sca can see them (see defvar)
+  lsft    rsft
+  ;; quick switcher, dark mode, config reload
+  grv     a      s      d      u      i      k      m      /      ;      r       h      o
+  ;; fn row — f6 omitted on purpose (see the fn-row aliases above)
+  f1      f2     f3     f4     f5     f7     f8     f9     f10    f11    f12
+)
+
+(deflayer base
+  rctl    caps   caps   lmet   rmet   lalt   ralt
+  lsft    rsft
+  @sw-grv @sw-a  @sw-s  @sw-d  @sw-u  @sw-i  @sw-k  @sw-m  @sw-sl @sw-scl @sw-r @sw-h  @sw-o
+  @fn1    @fn2   @fn3   @fn4   @fn5   @fn7   @fn8   @fn9   @fn10  @fn11  @fn12
+)
+
+;; ---------------------------------------------------------------------------
+;; ctrl+<number> -> cmd+<number>, and alt+tab -> cmd+tab.
+;;
+;; defoverrides matches on OUTPUT keys, i.e. the right-hand side of the swap
+;; above — so "ctrl" is `rctl` (produced by Caps Lock) and "alt" is `lalt`
+;; (produced by Command). Real `lctl` never reaches here: the physical Control
+;; key emits `caps`.
+;;
+;; Matching is on the EXACT modifier set, so ctrl+shift+1, ctrl+alt+1 etc. are
+;; left alone. 0 is deliberately not remapped (the BTT preset only covered 1-9).
+;; ---------------------------------------------------------------------------
+(defoverrides
+  (rctl 1) (lmet 1)
+  (rctl 2) (lmet 2)
+  (rctl 3) (lmet 3)
+  (rctl 4) (lmet 4)
+  (rctl 5) (lmet 5)
+  (rctl 6) (lmet 6)
+  (rctl 7) (lmet 7)
+  (rctl 8) (lmet 8)
+  (rctl 9) (lmet 9)
+
+  (lalt tab) (lmet tab)
+  (ralt tab) (lmet tab)
+)
