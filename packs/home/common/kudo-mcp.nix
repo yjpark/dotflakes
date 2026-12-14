@@ -96,7 +96,7 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    home.packages = [ kudo-mcp ];
+    home.packages = [ cfg.package kudo-mcp ];
 
     home.file = (builtins.listToAttrs
       (map
