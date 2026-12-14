@@ -29,5 +29,16 @@
           touch $out
           test "$failed" -eq 0
         '';
+
+      checks.diag-grants =
+        pkgs.runCommand "diag-grants-tests"
+          {
+            nativeBuildInputs = [ pkgs.bash pkgs.coreutils pkgs.gawk pkgs.gnugrep pkgs.jq ];
+          }
+          ''
+            DIAG_GRANTS_SCRIPTS=${../mixins/nixos/services/diag-grants} \
+              bash ${../tests/diag-grants.sh}
+            touch $out
+          '';
     };
 }

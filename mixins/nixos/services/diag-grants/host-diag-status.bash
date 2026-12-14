@@ -31,7 +31,7 @@ done
 
 cat << EOF
 runbook:
-  1. YJ runs, ON THE TARGET HOST:   sudo diag-grant allow $me 1h
+  1. YJ runs, ON THE TARGET HOST:   sudo diag-grant $me 1h
   2. agent connects from a container on $me:
        ssh -i ~/.ssh/yolo_diag -o IdentitiesOnly=yes yjpark@<target>
   3. when done, ON THE TARGET HOST: sudo diag-grant revoke $me

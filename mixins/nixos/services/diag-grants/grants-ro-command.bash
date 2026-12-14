@@ -32,5 +32,5 @@ if [ -f "$f" ]; then
 fi
 
 echo "NOT granted: $client_ip has no (unexpired) grant on ${me}"
-echo "to grant, run ON ${me}:  sudo diag-grant allow <your-host-name> 1h"
-echo "current grants on ${me}: sudo diag-grant list"
+echo "to grant, run ON ${me}:  sudo diag-grant <your-host-name> 1h"
+echo "current grants on ${me}: diag-grant"

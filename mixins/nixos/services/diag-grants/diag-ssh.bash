@@ -1,20 +1,22 @@
 #!/usr/bin/env bash
 
-# Host-only operator command: lend an agent container temporary root (or user)
-# SSH access to an unmanaged host (e.g. a fresh VPS on a public IP) without
-# headscale or per-host flake changes. See default.nix and bean flakes-huje.
+# Host-only backend / compatibility wrapper for outbound ephemeral SSH proxy
+# grants from agent containers to unmanaged hosts (e.g. a fresh VPS on a public
+# IP). Prefer the unified `diag-grant` entrypoint:
 #
-# YJ runs this ON the host:
-#   sudo diag-ssh <user>@<ip>[:port] [duration]   (default 1h; 'allow' optional)
-#   diag-ssh list
-#   sudo diag-ssh revoke <user>@<ip>
+#   sudo diag-grant <user>@<ip>[:port] [duration]
+#   diag-grant                                     (or: diag-grant list)
+#   sudo diag-grant revoke <user>@<ip>             (or: <proxy-port> / all)
+#
+# `diag-ssh` continues to work directly for muscle memory and existing systemd
+# expiry timers (`diag-ssh expire <port>`). See default.nix and bean flakes-huje.
 #
 # Inside the container, the agent just runs: ssh <user>@<ip>
 #
 # Pieces per grant (state in /run/diag-ssh/<proxy_port>/, tmpfs):
 #   key / key.pub       ephemeral ed25519 keypair (private half pushed to yolo)
 #   env                 TARGET_IP / TARGET_PORT read by diag-ssh@<port>.service
-#   meta                grant metadata + expiry epoch (read by list/revoke)
+#   meta                grant metadata + expiry epoch (0644; read by list/revoke)
 #   known_hosts         pinned target host key, keyed by HostKeyAlias
 #   diag-ssh@<port>.socket + .service   10.100.0.1:<port> -> <ip>:22
 #   diag-ssh-expire-<port>.timer        fires 'diag-ssh expire <port>'
@@ -22,17 +24,32 @@
 set -euo pipefail
 
 # Invoked from sshd/systemd contexts may have a minimal PATH.
-export PATH="/run/current-system/sw/bin:${PATH:-/usr/bin:/bin}"
+export PATH="${PATH:-/usr/bin:/bin}:/run/current-system/sw/bin"
 
-GRANTS_ROOT=/run/diag-ssh
+GRANTS_ROOT="${DIAG_SSH_GRANTS_DIR:-/run/diag-ssh}"
 PORT_MIN=22220
 PORT_MAX=22229
 AGENT_CONTAINERS=(yolo)
 CONTAINER_USER_HOME=/home/yj
 
+is_root() { [ "${DIAG_GRANT_TEST_EUID:-$EUID}" -eq 0 ]; }
+
 info() { printf 'INFO: %s\n' "$*"; }
 warn() { printf 'WARN: %s\n' "$*" >&2; }
 die()  { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
+
+usage() {
+  cat <<'EOF'
+Usage:
+  diag-ssh                                  List active outbound SSH grants
+  diag-ssh list                             List active outbound SSH grants
+  sudo diag-ssh <user>@<host>[:port] [dur]  Grant outbound SSH proxy (default 1h)
+  sudo diag-ssh revoke <user>@<host>[:port] | <proxy-port>
+  diag-ssh -h | --help | help               Show this help
+
+Note: prefer the unified `diag-grant` command (handles both inbound and outbound grants).
+EOF
+}
 
 duration_seconds() {
   local d="${1:-3600}"
@@ -111,6 +128,8 @@ cmd_allow() {
   dir="$GRANTS_ROOT/$port"
   expiry=$(( $(date +%s) + secs ))
 
+  mkdir -p "$GRANTS_ROOT"
+  chmod 755 "$GRANTS_ROOT"
   mkdir -p "$dir"
   chmod 755 "$dir"
   # From here on, any failure/abort cleans up partial state. Expand $port
@@ -151,6 +170,7 @@ cmd_allow() {
     printf 'proxy_port=%s\n' "$port"
     printf 'expiry=%s\n' "$expiry"
   } > "$dir/meta"
+  chmod 644 "$dir/meta"
 
   info "Starting bridge proxy 10.100.0.1:$port -> $host:$ssh_port ..."
   systemctl start "diag-ssh@$port.socket"
@@ -186,7 +206,7 @@ EOF
   trap - EXIT
   info "Granted $user@$host:$ssh_port until $(date -d "@$expiry" '+%Y-%m-%d %H:%M %Z')"
   info "Inside the container:  ssh $user@$host"
-  info "Revoke with:           sudo diag-ssh revoke $user@$host"
+  info "Revoke with:           sudo diag-grant revoke $user@$host"
 }
 
 cmd_expire() {
@@ -251,15 +271,22 @@ cmd_list() {
   local found=0 dir user host ssh_port port expiry now
   now=$(date +%s)
   for dir in "$GRANTS_ROOT"/*; do
-    [ -f "$dir/meta" ] || continue
+    [ -f "$dir/meta" ] && [ -r "$dir/meta" ] || continue
     found=1
     user=$(awk -F= '$1=="user"{print $2}' "$dir/meta")
     host=$(awk -F= '$1=="host"{print $2}' "$dir/meta")
     ssh_port=$(awk -F= '$1=="ssh_port"{print $2}' "$dir/meta")
     port=$(basename "$dir")
     expiry=$(awk -F= '$1=="expiry"{print $2}' "$dir/meta")
-    if [ -n "$expiry" ] && [ "$now" -ge "$expiry" ]; then
-      cmd_expire "$port"
+    if [[ $expiry =~ ^[0-9]+$ ]] && [ "$now" -ge "$expiry" ]; then
+      if is_root; then
+        printf '  %s@%s:%s via 10.100.0.1:%s: EXPIRED (removing)\n' \
+          "$user" "$host" "$ssh_port" "$port"
+        cmd_expire "$port" >/dev/null
+      else
+        printf '  %s@%s:%s via 10.100.0.1:%s: EXPIRED\n' \
+          "$user" "$host" "$ssh_port" "$port"
+      fi
     else
       printf '  %s@%s:%s via 10.100.0.1:%s: valid until %s\n' \
         "$user" "$host" "$ssh_port" "$port" "$(date -d "@$expiry" '+%Y-%m-%d %H:%M %Z')"
@@ -270,12 +297,34 @@ cmd_list() {
 
 [ "${DIAG_SSH_LIB_ONLY:-0}" = "1" ] && return 0
 
-[ $# -ge 1 ] || die "usage: diag-ssh [<user>@<ip>[:port] [duration]] | list | revoke ..."
+if [ $# -eq 0 ]; then
+  cmd_list
+  exit 0
+fi
+
 cmd=$1; shift
 case $cmd in
-  allow)  [ "$EUID" -eq 0 ] || die "must run as root (use sudo)"; cmd_allow "$@" ;;
-  list)   cmd_list ;;
-  revoke) [ "$EUID" -eq 0 ] || die "must run as root (use sudo)"; cmd_revoke "$@" ;;
-  expire) [ "$EUID" -eq 0 ] || die "must run as root"; [ $# -eq 1 ] || die "usage: diag-ssh expire <port>"; cmd_expire "$1" ;;
-  *)      [ "$EUID" -eq 0 ] || die "must run as root (use sudo)"; cmd_allow "$cmd" "$@" ;;
+  -h|--help|help)
+    usage
+    ;;
+  allow)
+    is_root || die "must run as root (use sudo)"
+    cmd_allow "$@"
+    ;;
+  list)
+    cmd_list
+    ;;
+  revoke)
+    is_root || die "must run as root (use sudo)"
+    cmd_revoke "$@"
+    ;;
+  expire)
+    is_root || die "must run as root"
+    [ $# -eq 1 ] || die "usage: diag-ssh expire <port>"
+    cmd_expire "$1"
+    ;;
+  *)
+    is_root || die "must run as root (use sudo)"
+    cmd_allow "$cmd" "$@"
+    ;;
 esac

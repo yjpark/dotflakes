@@ -4,15 +4,25 @@
 # Agent sessions run only in containers; hosts hold no agentic tooling. When an
 # agent needs host-level diagnosis, YJ grants it explicitly and temporarily:
 #
-#   on the TARGET host:   sudo diag-grant <source-host> 1h   ('allow' optional)
+#   on the TARGET host:   sudo diag-grant <source-host> 1h
 #   for THIS host's own containers (over incusbr0, not tailscale hairpin):
 #                         sudo diag-grant self 1h
+#   outbound SSH proxy from THIS host's containers to an unmanaged host:
+#                         sudo diag-grant <user>@<host>[:port] 1h
+#   list all grants (no sudo needed):
+#                         diag-grant              (or: diag-grant list)
+#   revoke one or all:    sudo diag-grant revoke <target|port|all>
 #   from a container on the source host:
 #     ssh -i ~/.ssh/yolo_diag -o IdentitiesOnly=yes yjpark@<target>
 #
 # Pieces:
-#   diag-grant            operator script: allow/list/revoke. Grants live in
-#                         /run/diag-grants.d (tmpfs — reboot revokes all).
+#   diag-grant            unified operator script (inbound + outbound grants).
+#                         Inbound grants live in /run/diag-grants.d; outbound
+#                         SSH proxy grants live in /run/diag-ssh (tmpfs —
+#                         reboot revokes all).
+#   diag-ssh              outbound ephemeral SSH proxy backend & compatibility
+#                         wrapper (used by diag-grant for <user>@<host> targets
+#                         and by existing systemd expiry timers).
 #   yjpark-grants-akc     sshd AuthorizedKeysCommand for yjpark: emits
 #                         unexpired grants IN ADDITION to the static
 #                         authorized_keys file (laptop keys keep working).
