@@ -19,6 +19,7 @@ in
     (self + /mixins/nixos/services/diag-grants)
     (self + /mixins/nixos/services/kudo-r2.nix)
     (self + /mixins/nixos/services/onecli)
+    (self + /mixins/nixos/services/bifrost.nix)
     (self + /mixins/nixos/services/incus-shared-store)
     (self + /mixins/nixos/services/monitoring)
     (self + /mixins/nixos/settings/no-sleep.nix)

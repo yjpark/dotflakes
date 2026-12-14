@@ -20,6 +20,7 @@ let
     # its services listen on all interfaces, so they are reached directly.
     { name = "onecli"; ip = "10.100.0.2"; viaCaddy = false; }
     { name = "searxng"; ip = "10.100.0.3"; }
+    { name = "bifrost"; ip = "10.100.0.4"; viaCaddy = false; }
     { name = "yolo"; ip = "10.100.0.100"; }
   ];
 

@@ -96,7 +96,7 @@ sudo onecli-reseed
 description = "Build and import a container LXC image into incus"
 usage = '''
 arg "<container>" {
-  choices "yolo" "onecli" "searxng"
+  choices "yolo" "onecli" "searxng" "bifrost"
 }
 '''
 run = """

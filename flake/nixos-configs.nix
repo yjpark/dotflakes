@@ -13,17 +13,21 @@ let
     };
 
   hosts = [ "edger" "a13" "g1" "p2" "pc" "hub.yjpark.org" ];
-  containers = [ "yolo" "onecli" "searxng" ];
+  containers = [ "yolo" "onecli" "searxng" "bifrost" ];
 
-  hostConfigs = builtins.listToAttrs (map (name: {
-    inherit name;
-    value = mkNixosConfig "hosts" name;
-  }) hosts);
+  hostConfigs = builtins.listToAttrs (map
+    (name: {
+      inherit name;
+      value = mkNixosConfig "hosts" name;
+    })
+    hosts);
 
-  containerConfigs = builtins.listToAttrs (map (name: {
-    inherit name;
-    value = mkNixosConfig "containers" name;
-  }) containers);
+  containerConfigs = builtins.listToAttrs (map
+    (name: {
+      inherit name;
+      value = mkNixosConfig "containers" name;
+    })
+    containers);
 in
 {
   flake = {
