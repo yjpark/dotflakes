@@ -54,6 +54,9 @@ in
       webauthn = {
         disable = false;
         enable_passkey_login = true;
+        # Experimental (Authelia 4.39): lets a user-verified passkey (Face ID /
+        # fingerprint / PIN) satisfy `two_factor` without also prompting for password.
+        experimental_enable_passkey_uv_two_factors = true;
         display_name = "yjpark.org";
         attestation_conveyance_preference = "indirect";
         selection_criteria = {
