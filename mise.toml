@@ -6,16 +6,6 @@ description = "Activate Home Manager config"
 depends = ["vcs-status"]
 run = "nix run"
 
-[tasks._switch-darwin]
-description = "Switch nix-darwin config for current macOS host (requires sudo)"
-depends = ["vcs-status"]
-run = """
-_HOST="$(scutil --get LocalHostName)"
-nix build ".#darwinConfigurations.${_HOST}.system"
-sudo ./result/sw/bin/darwin-rebuild switch --flake ".#${_HOST}"
-rm -f result
-"""
-
 [tasks._beans-serve]
 description = "Start beans server"
 run = 'beans-serve --cors-origin "*"'
@@ -64,18 +54,25 @@ depends = ["vcs-status"]
 run = "nixos-rebuild {{arg(name='command', default='build')}} --flake .#$(hostname)"
 
 [tasks._switch-host]
-description = "Switch NixOS config (requires sudo)"
+description = "Switch NixOS or nix-darwin config for current host (requires sudo)"
 depends = ["vcs-status"]
 run = """
-nixos-rebuild build --flake .#$(hostname)
-SYSTEM_PATH=$(readlink -f result)
-rm -f result
-sudo nix-env -p /nix/var/nix/profiles/system --set "$SYSTEM_PATH"
-sudo "$SYSTEM_PATH/bin/switch-to-configuration" switch
-# Disabled: the Cloudflare token lacks account-level Access/Tunnel permissions.
-# if [ "$(hostname)" = "pc" ] || [ "$(hostname)" = "edger" ]; then
-#     bash mixins/nixos/services/cloudflare-kudo.bash
-# fi
+if [ "$(uname -s)" = "Darwin" ]; then
+    _HOST="$(scutil --get LocalHostName)"
+    nix build ".#darwinConfigurations.${_HOST}.system"
+    sudo ./result/sw/bin/darwin-rebuild switch --flake ".#${_HOST}"
+    rm -f result
+else
+    nixos-rebuild build --flake .#$(hostname)
+    SYSTEM_PATH=$(readlink -f result)
+    rm -f result
+    sudo nix-env -p /nix/var/nix/profiles/system --set "$SYSTEM_PATH"
+    sudo "$SYSTEM_PATH/bin/switch-to-configuration" switch
+    # Disabled: the Cloudflare token lacks account-level Access/Tunnel permissions.
+    # if [ "$(hostname)" = "pc" ] || [ "$(hostname)" = "edger" ]; then
+    #     bash mixins/nixos/services/cloudflare-kudo.bash
+    # fi
+fi
 """
 
 [tasks.update-hub]

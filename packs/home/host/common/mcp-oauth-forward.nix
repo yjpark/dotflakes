@@ -15,9 +15,9 @@
   #
   # Host profiles only: in containers Claude Code itself listens on 3118.
   # A second ssh session to pc just warns that the port is taken.
-  programs.ssh.matchBlocks.mcp-oauth-pc = {
-    host = "pc pc.* desktop desktop.* 172.22.1.9";
-    localForwards = [
+  programs.ssh.settings.mcp-oauth-pc = {
+    header = "Host pc pc.* desktop desktop.* 172.22.1.9";
+    LocalForward = [
       {
         bind.port = 3118;
         host.address = "10.100.0.100";
