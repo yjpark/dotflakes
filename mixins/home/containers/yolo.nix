@@ -113,11 +113,77 @@ let
         for w, i, c, k, h in rows:
             print(f"{i}  code={c}  {h:7} {w}" + (f"  (driven by {k[:8]})" if k else ""))
   '';
+
+  # Minimal zellij config for `zellij-puppet`: suppress upgrade modals/tips and
+  # session resurrection, while keeping default keybinds for YJ when attaching.
+  zellijPuppetConfig = pkgs.writeText "zellij-puppet.kdl" ''
+    show_release_notes false
+    show_startup_tips false
+    session_serialization false
+  '';
+
+  # Attachable zellij wrapper for puppet jobs (`zellij-puppet <harness argv...>`).
+  # Bare zellij daemonizes its server (own pgid/sid, ppid 1), so killing the job
+  # leaves the server and agent running. This wrapper names each session uniquely,
+  # prints the name for scrollback, runs a single close_on_exit pane in $PWD, and
+  # traps TERM/INT/HUP/EXIT to kill and delete the session cleanly.
+  zellijPuppet = pkgs.writeShellScriptBin "zellij-puppet" ''
+    if [ "$#" -lt 1 ]; then
+      printf 'usage: zellij-puppet <command> [args...]\n' >&2
+      exit 2
+    fi
+
+    S="puppet-$(${pkgs.coreutils}/bin/od -An -tx1 -N4 /dev/urandom | ${pkgs.coreutils}/bin/tr -d ' \n')"
+    printf '%s\n' "$S"
+
+    LAYOUT="$(${pkgs.coreutils}/bin/mktemp "''${TMPDIR:-/tmp}/zellij-puppet-XXXXXX.kdl")"
+
+    cleaned=0
+    cleanup() {
+      if [ "$cleaned" -eq 1 ]; then
+        return
+      fi
+      cleaned=1
+      ${pkgs.zellij}/bin/zellij kill-session "$S" >/dev/null 2>&1 || true
+      ${pkgs.zellij}/bin/zellij delete-session --force "$S" >/dev/null 2>&1 || true
+      ${pkgs.coreutils}/bin/rm -f "$LAYOUT"
+    }
+    trap cleanup TERM INT HUP EXIT
+
+    kdl_quote() {
+      ${pkgs.jq}/bin/jq -Rn --arg s "$1" '$s'
+    }
+
+    cmd_q="$(kdl_quote "$1")"
+    cwd_q="$(kdl_quote "$PWD")"
+    shift
+
+    {
+      printf 'layout {\n'
+      printf '    pane command=%s cwd=%s close_on_exit=true {\n' "$cmd_q" "$cwd_q"
+      if [ "$#" -gt 0 ]; then
+        printf '        args'
+        for arg in "$@"; do
+          printf ' %s' "$(kdl_quote "$arg")"
+        done
+        printf '\n'
+      fi
+      printf '    }\n'
+      printf '}\n'
+    } > "$LAYOUT"
+
+    rc=0
+    ${pkgs.zellij}/bin/zellij \
+      --config "${zellijPuppetConfig}" \
+      --session "$S" \
+      --new-session-with-layout "$LAYOUT" || rc=$?
+    exit "$rc"
+  '';
 in
 {
   imports = [ (flake.inputs.self + /mixins/home/settings/kudo-node.nix) ];
 
-  home.packages = [ kudoCodexWake puppetTargets ];
+  home.packages = [ kudoCodexWake puppetTargets zellijPuppet ];
 
   # yolo is sandboxed (outbound traffic goes through OneCLI): its kudo
   # workers run their agent CLI bypassing permissions. Only here.
@@ -155,6 +221,7 @@ in
       (claude-deepseek --dangerously-skip-permissions /kudo-puppet-enter)
       (claude-kimi --dangerously-skip-permissions /kudo-puppet-enter)
       (codex --dangerously-bypass-approvals-and-sandbox "$kudo-puppet-enter")
+      (zellij-puppet claude-deepseek --dangerously-skip-permissions /kudo-puppet-enter)
     )
   '';
 
