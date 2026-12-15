@@ -148,6 +148,16 @@ in
     "-/etc/onecli-proxy-auth"
   ];
 
+  # These match the `puppet` choice recipe in the node's puppets.styx;
+  # cwd is not part of a rule, the recipe's cwd list limits paths.
+  services.kudo-node.extraRules = ''
+    allow (
+      (claude-deepseek --dangerously-skip-permissions /kudo-puppet-enter)
+      (claude-kimi --dangerously-skip-permissions /kudo-puppet-enter)
+      (codex --dangerously-bypass-approvals-and-sandbox "$kudo-puppet-enter")
+    )
+  '';
+
   # The kudo console, reached through either host's ingress or the kudo_pc /
   # kudo_edger Cloudflare Access hostnames. It runs the release build in the
   # kudo checkout (run by hand until
