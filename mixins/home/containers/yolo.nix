@@ -1,12 +1,28 @@
-{ flake, config, ... }:
+{ flake, config, pkgs, ... }:
 let
   mirror = "s3://kudo-contexts/contexts";
   mirrorProxy = "http://10.100.0.1:21102";
   r2Env = "-%h/.config/kudo/r2.env";
   hubEnv = "-%h/.config/kudo/hub.env";
+
+  # Puppet-mode wake for Codex. Claude Code uses an asyncRewake Stop hook; Codex
+  # has none, but a Stop hook may answer {"decision":"block","reason":...} and the
+  # turn continues with the reason as the next prompt. So block here until mail
+  # arrives (`wait-message` exits 2 with the message on stderr; it is inert, exit 0
+  # at once, when the session is not in puppet mode).
+  kudoCodexWake = pkgs.writeShellScriptBin "kudo-codex-wake" ''
+    msg=$(${config.services.kudo-node.package}/bin/kudo-shim wait-message 2>&1 >/dev/null </dev/null)
+    rc=$?
+    if [ "$rc" -eq 2 ] && [ -n "$msg" ]; then
+      ${pkgs.jq}/bin/jq -n --arg r "$msg" '{decision: "block", reason: $r}'
+    fi
+    exit 0
+  '';
 in
 {
   imports = [ (flake.inputs.self + /mixins/home/settings/kudo-node.nix) ];
+
+  home.packages = [ kudoCodexWake ];
 
   # yolo is sandboxed (outbound traffic goes through OneCLI): its kudo
   # workers run their agent CLI bypassing permissions. Only here.
