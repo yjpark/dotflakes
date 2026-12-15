@@ -1,9 +1,27 @@
-{ flake, config, pkgs, ... }:
+{ flake, config, lib, pkgs, ... }:
 let
   mirror = "s3://kudo-contexts/contexts";
   mirrorProxy = "http://10.100.0.1:21102";
   r2Env = "-%h/.config/kudo/r2.env";
   hubEnv = "-%h/.config/kudo/hub.env";
+  # Mirrors packs/nixos/container/onecli-proxy.nix so kudo-node jobs (claude-deepseek,
+  # claude-kimi, codex recipes) inherit the same OneCLI proxy env as login shells.
+  onecliNoProxy = lib.concatStringsSep "," [
+    "localhost"
+    "127.0.0.1"
+    "::1"
+    "anthropic.com"
+    ".anthropic.com"
+    "claude.ai"
+    ".claude.ai"
+    "claude.com"
+    ".claude.com"
+    "kimi.com"
+    ".kimi.com"
+    "accounts.google.com"
+    "googleapis.com"
+    ".googleapis.com"
+  ];
 
   # Puppet-mode wake for Codex. Claude Code uses an asyncRewake Stop hook; Codex
   # has none, but a Stop hook may answer {"decision":"block","reason":...} and the
@@ -117,7 +135,18 @@ in
   services.kudo-node.environment.KUDO_CONTEXT_MIRROR = mirror;
   services.kudo-node.environment.KINORA_MIRROR_PROXY = mirrorProxy;
   services.kudo-node.environment.AWS_REGION = "auto";
-  systemd.user.services.kudo-node.Service.EnvironmentFile = [ r2Env ];
+
+  # OneCLI proxy env for node-started jobs on yolo (see packs/nixos/container/onecli-proxy.nix).
+  services.kudo-node.environment.NODE_EXTRA_CA_CERTS = "/var/lib/onecli/ca.crt";
+  services.kudo-node.environment.NODE_USE_ENV_PROXY = "1";
+  services.kudo-node.environment.NO_PROXY = onecliNoProxy;
+  services.kudo-node.environment.no_proxy = onecliNoProxy;
+  services.kudo-node.environment.SSL_CERT_FILE = "/var/lib/ingress/ca-bundle.crt";
+
+  systemd.user.services.kudo-node.Service.EnvironmentFile = [
+    r2Env
+    "-/etc/onecli-proxy-auth"
+  ];
 
   # The kudo console, reached through either host's ingress or the kudo_pc /
   # kudo_edger Cloudflare Access hostnames. It runs the release build in the
