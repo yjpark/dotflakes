@@ -122,14 +122,22 @@ let
     session_serialization false
   '';
 
-  # Attachable zellij wrapper for puppet jobs (`zellij-puppet <harness argv...>`).
+  # Attachable zellij wrapper for puppet jobs (`zellij-puppet [--label <variant>] <harness argv...>`).
   # Bare zellij daemonizes its server (own pgid/sid, ppid 1), so killing the job
   # leaves the server and agent running. This wrapper names each session uniquely,
-  # prints the name for scrollback, runs a single close_on_exit pane in $PWD, and
-  # traps TERM/INT/HUP/EXIT to kill and delete the session cleanly.
+  # prints the name for scrollback, records it in KUDO_PUPPET_NAME_FILE (which
+  # kudo-shim rewrites when renaming the session on pairing), runs a single
+  # close_on_exit pane in $PWD, and traps TERM/INT/HUP/EXIT to kill and delete
+  # both the current and launch session names cleanly.
   zellijPuppet = pkgs.writeShellScriptBin "zellij-puppet" ''
+    label=""
+    if [ "$#" -ge 2 ] && [ "$1" = "--label" ]; then
+      label="$2"
+      shift 2
+    fi
+
     if [ "$#" -lt 1 ]; then
-      printf 'usage: zellij-puppet <command> [args...]\n' >&2
+      printf 'usage: zellij-puppet [--label <variant>] <command> [args...]\n' >&2
       exit 2
     fi
 
@@ -137,10 +145,20 @@ let
       exec "$@"
     fi
 
-    S="puppet-$(${pkgs.coreutils}/bin/od -An -tx1 -N4 /dev/urandom | ${pkgs.coreutils}/bin/tr -d ' \n')"
+    dir_raw="$(${pkgs.coreutils}/bin/basename "$PWD")"
+    label_s="$(printf '%s' "''${label:-agent}" | ${pkgs.coreutils}/bin/tr -c 'A-Za-z0-9_-' '-')"
+    dir_s="$(printf '%s' "$dir_raw" | ${pkgs.coreutils}/bin/tr -c 'A-Za-z0-9_-' '-')"
+    hex="$(${pkgs.coreutils}/bin/od -An -tx1 -N2 /dev/urandom | ${pkgs.coreutils}/bin/tr -d ' \n')"
+    S="$(printf 'puppet.%s.%s.%s' "$label_s" "$dir_s" "$hex" | ${pkgs.coreutils}/bin/cut -c1-60)"
     printf '%s\n' "$S"
 
+    NAME_FILE="$(${pkgs.coreutils}/bin/mktemp "''${TMPDIR:-/tmp}/zellij-puppet-name-XXXXXX")"
+    printf '%s\n' "$S" > "$NAME_FILE"
     LAYOUT="$(${pkgs.coreutils}/bin/mktemp "''${TMPDIR:-/tmp}/zellij-puppet-XXXXXX.kdl")"
+
+    export KUDO_PUPPET_LABEL="$label"
+    export KUDO_PUPPET_DIR="$dir_raw"
+    export KUDO_PUPPET_NAME_FILE="$NAME_FILE"
 
     cleaned=0
     cleanup() {
@@ -148,9 +166,17 @@ let
         return
       fi
       cleaned=1
+      cur=""
+      if [ -r "$NAME_FILE" ]; then
+        cur="$(${pkgs.coreutils}/bin/tr -d '\r\n' < "$NAME_FILE")"
+      fi
+      if [ -n "$cur" ] && [ "$cur" != "$S" ]; then
+        ${pkgs.zellij}/bin/zellij kill-session "$cur" >/dev/null 2>&1 || true
+        ${pkgs.zellij}/bin/zellij delete-session --force "$cur" >/dev/null 2>&1 || true
+      fi
       ${pkgs.zellij}/bin/zellij kill-session "$S" >/dev/null 2>&1 || true
       ${pkgs.zellij}/bin/zellij delete-session --force "$S" >/dev/null 2>&1 || true
-      ${pkgs.coreutils}/bin/rm -f "$LAYOUT"
+      ${pkgs.coreutils}/bin/rm -f "$NAME_FILE" "$LAYOUT"
     }
     trap cleanup TERM INT HUP EXIT
 
@@ -185,6 +211,20 @@ let
   '';
 
   claudePuppetHooksPath = "${config.home.homeDirectory}/.config/kudo-puppet/claude-hooks.json";
+  puppetVariants = [
+    {
+      name = "claude-deepseek";
+      argv = "zellij-puppet --label claude-deepseek claude-deepseek --dangerously-skip-permissions --settings ${claudePuppetHooksPath} /kudo-puppet-enter";
+    }
+    {
+      name = "claude-kimi";
+      argv = "zellij-puppet --label claude-kimi claude-kimi --dangerously-skip-permissions --settings ${claudePuppetHooksPath} /kudo-puppet-enter";
+    }
+    {
+      name = "codex";
+      argv = ''zellij-puppet --label codex codex --dangerously-bypass-approvals-and-sandbox "$kudo-puppet-enter"'';
+    }
+  ];
   puppetsMarker = "// managed by home flakes: refreshed on switch; delete this line to keep your edits";
   puppetsStyx = pkgs.writeText "puppets.styx" ''
     ${puppetsMarker}
@@ -196,9 +236,7 @@ let
         about "spawn a yolo puppet session in a chosen repo and harness"
         human_view @Terminal
         variants {
-          claude-deepseek (zellij-puppet claude-deepseek --dangerously-skip-permissions --settings ${claudePuppetHooksPath} /kudo-puppet-enter)
-          claude-kimi (zellij-puppet claude-kimi --dangerously-skip-permissions --settings ${claudePuppetHooksPath} /kudo-puppet-enter)
-          codex (zellij-puppet codex --dangerously-bypass-approvals-and-sandbox "$kudo-puppet-enter")
+          ${lib.concatMapStringsSep "\n      " (v: "${v.name} (${v.argv})") puppetVariants}
         }
         cwds (
           "/home/yj/agents/edger/kudo"
@@ -284,9 +322,7 @@ in
   # cwd is not part of a rule, the recipe's cwd list limits paths.
   services.kudo-node.extraRules = ''
     allow (
-      (zellij-puppet claude-deepseek --dangerously-skip-permissions --settings ${claudePuppetHooksPath} /kudo-puppet-enter)
-      (zellij-puppet claude-kimi --dangerously-skip-permissions --settings ${claudePuppetHooksPath} /kudo-puppet-enter)
-      (zellij-puppet codex --dangerously-bypass-approvals-and-sandbox "$kudo-puppet-enter")
+      ${lib.concatMapStringsSep "\n  " (v: "(${v.argv})") puppetVariants}
     )
   '';
 
