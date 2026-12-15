@@ -47,11 +47,9 @@ kinora column of the **Trackers** table in the `case` skill (find, rewrite, `## 
 6. **Commit and push only the files you touched** (`git add <paths>`; `git commit -m "wrapup: <bean or topic>" -- <paths>`;
    then push, if the repo has a remote). Never `git add -A`.
 7. **Reply, two lines at most:** `Wrapped up <id>: <outcome>` per bean, and anything you could not save.
-   No restart prompt: nothing is waiting to be picked up; the session exits by itself where the Stop hook
-   can reach the pane. Reopen with `/pickup <id>`.
+   No restart prompt: nothing is waiting to be picked up. Reopen with `/pickup <id>`.
 
 ## Not for
 
 - Work that continues next session → `handoff`.
 - Work waiting on a reply or rollout → `handoff` with `state: waiting — <chk-id>`.
-- Auto mode: the ctx-guard AUTO WRAP-UP order runs `handoff`, not this; the user was away and may want to continue.

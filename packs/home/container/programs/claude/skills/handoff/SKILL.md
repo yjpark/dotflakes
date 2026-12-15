@@ -1,13 +1,13 @@
 ---
 name: handoff
-description: Close a stage so the session can be thrown away and the next one starts cold and cheap. Rewrites the Handover of every bean touched, and its State when the case itself changed (via the case skill), appends a short stage note, commits and pushes only those files, and prints the exact next prompt. Use on "/handoff", "wrap up this stage", "hand over", "start fresh", when the ctx-guard hook warns that the context is large, and when a "[ctx-guard] AUTO WRAP-UP" message arrives (then run it without asking anything).
+description: Close a stage so the session can be thrown away and the next one starts cold and cheap. Rewrites the Handover of every bean touched, and its State when the case itself changed (via the case skill), appends a short stage note, commits and pushes only those files, and prints the exact next prompt. Use on "/handoff", "wrap up this stage", "hand over", "start fresh".
 ---
 
 # handoff — end a stage, keep what the next session needs
 
 Why: a session at 200k+ tokens re-reads all of it every turn, and a cold return (idle > 5 min) rewrites
 all of it (measured 24 Nov 2026). The bean `## State` block is the resume point (skill `case`);
-this skill adds a **stage note** (history) and the one-line restart; `/pickup` lists what is ready to resume. Hook (every repo, where installed): `ctx-guard.py`; it only sends the AUTO WRAP-UP where a tracker can hold State: a `.beans.yml`, or a `.kinora/config.styx` with a `tasks`/`plans` root and `kinora` on PATH.
+this skill adds a **stage note** (history) and the one-line restart; `/pickup` lists what is ready to resume.
 
 **Rule from `case` still holds: nothing a future session needs may live only in this transcript.**
 
@@ -17,7 +17,7 @@ kinora column of the **Trackers** table in the `case` skill (find, rewrite, `## 
 If a `work.md` sits next to this file, read it before acting: it adds the rules of the machine you are
 on and wins where the two differ.
 
-## Steps (do them in this order, one pass, no questions in auto mode)
+## Steps (do them in this order, one pass)
 
 1. **Find the beans touched.** `git status --short .beans/` (kinora: `.kinora/`) plus any id named in this session. For each one,
    per the `case` skill: **replace its `## Handover`** (≤ 15 lines, in place, right after State; where the session stopped, the exact
@@ -46,14 +46,6 @@ on and wins where the two differ.
 5. **Commit and push only the files you touched** (`git add <paths>`; `git commit -m "handoff: <bean or topic>" -- <paths>`;
    then push, if the repo has a remote). Never `git add -A`: the user often has edits of their own pending.
 6. **Reply, three lines at most:**
-   - `🔴 HANDOFF DONE` (auto mode) or `Handoff done`, with each bean's `state` and `next_action` in one line each (from State);
-   - the restart: `claude -r $CLAUDE_CODE_SESSION_ID` (or relaunch `claude`, then `/pickup <bean-id>` / name the bean). The session exits by itself (the Stop hook types `/exit` when it can reach the pane); where no zellij/tmux hosts the pane, close it yourself;
+   - `Handoff done`, with each bean's `state` and `next_action` in one line each (from State);
+   - the restart: `claude -r $CLAUDE_CODE_SESSION_ID` (or relaunch `claude`, then `/pickup <bean-id>` / name the bean);
    - anything you could not save, said plainly.
-
-## Auto mode
-
-Triggered by a `[ctx-guard] AUTO WRAP-UP` system reminder after 15 idle minutes. The user is away: ask nothing,
-guess nothing. If a fact is uncertain, write it under `open:` as uncertain. If git push fails, say so in the
-reply and leave the commit local. Do not start new work afterwards; the cache may go cold from here.
-
-Keep-warm pings (`[ctx-guard] keep-warm ping`) are not a task: answer with `.` only.
