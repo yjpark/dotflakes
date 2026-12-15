@@ -18,11 +18,88 @@ let
     fi
     exit 0
   '';
+
+  # `puppet-targets`: the live puppet-mode sessions on this machine with their
+  # six-digit codes, so a driver never needs the codes pasted in. Puppet state
+  # files are plain files under ~/.local/state/kudo (same machine = readable); the
+  # live list comes from the hub's session_list over the shim, because state files
+  # of dead sessions stay behind. The code only keeps stray mail out (not a security
+  # boundary, see kudo's puppet doc), so reading it locally gives away nothing.
+  puppetTargets = pkgs.writeShellScriptBin "puppet-targets" ''
+    exec ${pkgs.python3}/bin/python3 -I ${puppetTargetsPy} "$@"
+  '';
+  puppetTargetsPy = pkgs.writeText "puppet-targets.py" ''
+    import json, os, re, subprocess, sys
+
+    shim = "${config.kudoMcp.wrapper}/bin/kudo-mcp"
+    state_dir = os.path.expanduser("~/.local/state/kudo/sessions/leases/puppet")
+
+
+    def live_sessions():
+        p = subprocess.Popen([shim], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                             stderr=subprocess.DEVNULL, text=True)
+        msgs = [
+            {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
+                "protocolVersion": "2025-03-26", "capabilities": {},
+                "clientInfo": {"name": "puppet-targets", "version": "1"}}},
+            {"jsonrpc": "2.0", "method": "notifications/initialized"},
+            {"jsonrpc": "2.0", "id": 2, "method": "tools/call",
+             "params": {"name": "session_list", "arguments": {}}},
+        ]
+        p.stdin.write("".join(json.dumps(m) + "\n" for m in msgs))
+        p.stdin.flush()
+        text = ""
+        for line in p.stdout:
+            try:
+                e = json.loads(line)
+            except ValueError:
+                continue
+            if e.get("id") == 2:
+                text = "".join(c.get("text", "") for c in e["result"]["content"])
+                break
+        p.kill()
+        out = {}
+        for line in text.splitlines():
+            m = re.match(r"(\S+) on (\S+) · (\S+) · (.*)", line)
+            if m:
+                out[m.group(1)] = (m.group(2), m.group(3), m.group(4))
+        return out
+
+
+    def read_state(path):
+        d = {}
+        for line in open(path).read().splitlines():
+            k, _, v = line.partition("=")
+            d[k] = v
+        return d
+
+
+    live = live_sessions()
+    rows = []
+    for name in sorted(os.listdir(state_dir)) if os.path.isdir(state_dir) else []:
+        if not name.endswith(".state"):
+            continue
+        sid = name[: -len(".state")]
+        st = read_state(os.path.join(state_dir, name))
+        if st.get("role") != "target" or sid not in live:
+            continue
+        node, harness, ws = live[sid]
+        rows.append((ws, sid, st.get("code", ""), st.get("controller", ""), harness))
+
+    if "--json" in sys.argv:
+        print(json.dumps([dict(workspace=w, id=i, code=c, controller=k, harness=h)
+                          for w, i, c, k, h in rows]))
+    elif not rows:
+        print("no live puppet targets (start one with /kudo-puppet-enter)")
+    else:
+        for w, i, c, k, h in rows:
+            print(f"{i}  code={c}  {h:7} {w}" + (f"  (driven by {k[:8]})" if k else ""))
+  '';
 in
 {
   imports = [ (flake.inputs.self + /mixins/home/settings/kudo-node.nix) ];
 
-  home.packages = [ kudoCodexWake ];
+  home.packages = [ kudoCodexWake puppetTargets ];
 
   # yolo is sandboxed (outbound traffic goes through OneCLI): its kudo
   # workers run their agent CLI bypassing permissions. Only here.
