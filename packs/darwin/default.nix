@@ -13,7 +13,10 @@
 
   system.defaults = {
     dock.autohide = true;
-    finder.AppleShowAllExtensions = true;
+    finder = {
+      AppleShowAllExtensions = true;
+      AppleShowAllFiles = true;
+    };
     NSGlobalDomain = {
       ApplePressAndHoldEnabled = false;
       InitialKeyRepeat = 15;
