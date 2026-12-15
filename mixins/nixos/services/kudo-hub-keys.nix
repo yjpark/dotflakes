@@ -6,5 +6,7 @@
     yolo 7e517cb31f88c4327836851b632803cc6f2d399bfdb570c4d1c2c1272d5d8430 node,session,consumer
     yolo 98eedc61c48832ce962939d6c8fbb9f3c175b6dcf47198a69c6785ad9af3edee node,session,consumer
     office-personal 5b2d88578e5ffec973c4137681010fbd5f4320b086c968661bc5c0b5a876730f session,consumer
+    mbp 3e63b530c43bc8f305983022e470215e55fe5025446e56a73ff2a941d05311ae session,consumer
+    sora 01c943a4802e07940630df7edbc8d7a6ae34841442c3bd5ef5e98e7f13548cc4 session,consumer
   '';
 }
