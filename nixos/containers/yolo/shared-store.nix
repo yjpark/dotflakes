@@ -18,5 +18,9 @@
     # /nix/store is a read-only bind mount of the host's store.
     nix.optimise.automatic = false;
     environment.variables.NIX_REMOTE = "daemon";
+    # OpenSSH rejects Include'd files owned by nobody:nogroup (the shared host
+    # /nix/store UID inside an unprivileged container), so drop systemd-ssh-proxy's
+    # /nix/store Include from /etc/ssh/ssh_config.
+    programs.ssh.systemd-ssh-proxy.enable = false;
   };
 }
