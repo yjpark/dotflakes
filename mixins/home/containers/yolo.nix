@@ -133,6 +133,10 @@ let
       exit 2
     fi
 
+    if [ ! -x "${pkgs.zellij}/bin/zellij" ] || [ ! -t 0 ] || [ ! -t 1 ]; then
+      exec "$@"
+    fi
+
     S="puppet-$(${pkgs.coreutils}/bin/od -An -tx1 -N4 /dev/urandom | ${pkgs.coreutils}/bin/tr -d ' \n')"
     printf '%s\n' "$S"
 
@@ -179,11 +183,73 @@ let
       --new-session-with-layout "$LAYOUT" || rc=$?
     exit "$rc"
   '';
+
+  claudePuppetHooksPath = "${config.home.homeDirectory}/.config/kudo-puppet/claude-hooks.json";
+  puppetsMarker = "// managed by home flakes: refreshed on switch; delete this line to keep your edits";
+  puppetsStyx = pkgs.writeText "puppets.styx" ''
+    ${puppetsMarker}
+    // Choice recipes for yolo: re-read on every start, no daemon restart or flake switch.
+    // Expanded argv still passes the node's exact-argv rule gate; cwd choices add no rules.
+    recipes (
+      {
+        name puppet
+        about "spawn a yolo puppet session in a chosen repo and harness"
+        human_view @Terminal
+        variants {
+          claude-deepseek (zellij-puppet claude-deepseek --dangerously-skip-permissions --settings ${claudePuppetHooksPath} /kudo-puppet-enter)
+          claude-kimi (zellij-puppet claude-kimi --dangerously-skip-permissions --settings ${claudePuppetHooksPath} /kudo-puppet-enter)
+          codex (zellij-puppet codex --dangerously-bypass-approvals-and-sandbox "$kudo-puppet-enter")
+        }
+        cwds (
+          "/home/yj/agents/edger/kudo"
+          "/home/yj/agents/flakes"
+        )
+      }
+    )
+  '';
 in
 {
   imports = [ (flake.inputs.self + /mixins/home/settings/kudo-node.nix) ];
 
   home.packages = [ kudoCodexWake puppetTargets zellijPuppet ];
+
+  # Stable-path Claude puppet hooks loaded via `--settings` from turn one so a
+  # fresh spawn wakes on mail without waiting for `.claude/settings.local.json`.
+  home.file.".config/kudo-puppet/claude-hooks.json".source =
+    (pkgs.formats.json { }).generate "claude-puppet-hooks.json" {
+      hooks = {
+        Stop = [{
+          hooks = [{
+            type = "command";
+            command = "kudo-shim wait-message";
+            timeout = 86400;
+            asyncRewake = true;
+          }];
+        }];
+        UserPromptSubmit = [{
+          hooks = [{
+            type = "command";
+            command = "kudo-shim puppet notify user-prompt-submit";
+            timeout = 10;
+          }];
+        }];
+        Notification = [{
+          hooks = [{
+            type = "command";
+            command = "kudo-shim puppet notify notification";
+            timeout = 10;
+          }];
+        }];
+      };
+    };
+
+  home.activation.kudoNodePuppetsStyx = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    puppets_dst="${config.home.homeDirectory}/.local/state/kudo-node/puppets.styx"
+    if [ ! -e "$puppets_dst" ] || ${pkgs.gnugrep}/bin/grep -qxF ${lib.escapeShellArg puppetsMarker} "$puppets_dst"; then
+      run ${pkgs.coreutils}/bin/mkdir -p "$(${pkgs.coreutils}/bin/dirname "$puppets_dst")"
+      run ${pkgs.coreutils}/bin/install -m 0644 "${puppetsStyx}" "$puppets_dst"
+    fi
+  '';
 
   # yolo is sandboxed (outbound traffic goes through OneCLI): its kudo
   # workers run their agent CLI bypassing permissions. Only here.
@@ -218,10 +284,9 @@ in
   # cwd is not part of a rule, the recipe's cwd list limits paths.
   services.kudo-node.extraRules = ''
     allow (
-      (claude-deepseek --dangerously-skip-permissions /kudo-puppet-enter)
-      (claude-kimi --dangerously-skip-permissions /kudo-puppet-enter)
-      (codex --dangerously-bypass-approvals-and-sandbox "$kudo-puppet-enter")
-      (zellij-puppet claude-deepseek --dangerously-skip-permissions /kudo-puppet-enter)
+      (zellij-puppet claude-deepseek --dangerously-skip-permissions --settings ${claudePuppetHooksPath} /kudo-puppet-enter)
+      (zellij-puppet claude-kimi --dangerously-skip-permissions --settings ${claudePuppetHooksPath} /kudo-puppet-enter)
+      (zellij-puppet codex --dangerously-bypass-approvals-and-sandbox "$kudo-puppet-enter")
     )
   '';
 
