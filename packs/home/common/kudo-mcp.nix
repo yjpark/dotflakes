@@ -53,6 +53,7 @@ let
         fi
       done
       set +a
+      export NODE_ID="''${NODE_ID:-$(uname -n | cut -d. -f1)}"
       export KUDO_HUB_ADDR="''${KUDO_HUB_ADDR:-${cfg.hubAddr}}"
       ${lib.optionalString (cfg.privateKeyFile != null) ''
         export HUB_PRIVATE_KEY_FILE="''${HUB_PRIVATE_KEY_FILE:-${cfg.privateKeyFile}}"
