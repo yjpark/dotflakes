@@ -14,7 +14,9 @@ if set -q USE_SCCACHE
     set -x RUSTC_WRAPPER sccache
 end
 
-~/.nix-profile/bin/shadowenv init fish | source
+if command -q shadowenv
+    shadowenv init fish | source
+end
 
 # television fish integration is using the shared version instead of the version after custimization
 #source /nix/store/0vxxc4ifpdk28hiakxagnnfzs2hihkki-television-0.15.0/share/television/completion.fish
