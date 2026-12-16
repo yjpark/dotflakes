@@ -298,6 +298,12 @@ in
   # first-run prompts and nothing a check reads.
   services.kudo-node.environment.KUDO_WORKER_STRICT_MCP = "1";
 
+  # Puppets spawned with worktree:true get <root>/<repo>-<variant>-<hex> on
+  # branch puppet/<hex>; kudo-node creates the dir itself. No trust entry is
+  # needed because Codex and Claude Code both trust a worktree via its main repo.
+  services.kudo-node.environment.KUDO_NODE_WORKTREE_ROOT =
+    "${config.home.homeDirectory}/agents/_wt";
+
   # The context store's mirror, shared by every host's yolo: the bucket and
   # region here, the key in ~/.config/kudo/r2.env (pushed by the host,
   # mixins/nixos/services/kudo-r2.nix; absent until then, and the store stays
