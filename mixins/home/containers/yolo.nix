@@ -222,7 +222,9 @@ let
     }
     {
       name = "codex";
-      argv = ''zellij-puppet --label codex codex --dangerously-bypass-approvals-and-sandbox "$kudo-puppet-enter"'';
+      # A spawned session cannot answer Codex's one-time hook-trust prompt, and
+      # the puppet wake is a Stop hook.
+      argv = ''zellij-puppet --label codex codex --dangerously-bypass-approvals-and-sandbox --dangerously-bypass-hook-trust "$kudo-puppet-enter"'';
     }
   ];
   puppetsMarker = "// managed by home flakes: refreshed on switch; delete this line to keep your edits";
