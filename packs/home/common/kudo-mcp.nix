@@ -124,6 +124,20 @@ in
           };
         };
       };
+      # Report per-tool progress for agy puppets (inert outside puppet mode).
+      ".gemini/config/hooks.json".source =
+        (pkgs.formats.json { }).generate "agy-kudo-puppet-hooks.json" {
+          kudo-puppet = {
+            PostToolUse = [{
+              matcher = "*";
+              hooks = [{
+                type = "command";
+                command = "command -v kudo-shim >/dev/null 2>&1 && kudo-shim puppet notify post-tool-use; printf '{}'";
+                timeout = 10;
+              }];
+            }];
+          };
+        };
     };
   };
 }
