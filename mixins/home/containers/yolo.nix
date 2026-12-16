@@ -278,6 +278,13 @@ in
             timeout = 10;
           }];
         }];
+        PostToolUse = [{
+          hooks = [{
+            type = "command";
+            command = "kudo-shim puppet notify post-tool-use";
+            timeout = 10;
+          }];
+        }];
       };
     };
 
