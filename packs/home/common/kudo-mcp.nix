@@ -132,7 +132,7 @@ in
               matcher = "*";
               hooks = [{
                 type = "command";
-                command = "command -v kudo-shim >/dev/null 2>&1 && kudo-shim puppet notify post-tool-use; printf '{}'";
+                command = "command -v kudo-shim >/dev/null 2>&1 && exec kudo-shim puppet notify post-tool-use; printf '{}'";
                 timeout = 10;
               }];
             }];
