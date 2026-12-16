@@ -1,5 +1,24 @@
 { pkgs, ... }:
+let
+  # Claude Code status line wrapper: runs ccline on the statusLine JSON from
+  # stdin, then appends `kudo-shim puppet line` when driving puppets (empty or
+  # absent kudo-shim leaves ccline's output untouched).
+  claudeStatusline = pkgs.writeShellScriptBin "claude-statusline" ''
+    input=$(cat)
+    main=$(printf '%s' "$input" | ccline 2>/dev/null) || main=""
+    puppet=$(kudo-shim puppet line 2>/dev/null) || puppet=""
+    if [ -n "$puppet" ] && [ -n "$main" ]; then
+      printf '%s │ %s\n' "$main" "$puppet"
+    elif [ -n "$puppet" ]; then
+      printf '%s\n' "$puppet"
+    elif [ -n "$main" ]; then
+      printf '%s\n' "$main"
+    fi
+  '';
+in
 {
+  home.packages = [ claudeStatusline ];
+
   home.file.".claude/justfile" = {
     source = ./claude.justfile;
   };
