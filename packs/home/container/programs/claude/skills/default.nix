@@ -17,10 +17,9 @@ let
     lib.filterAttrs (_: type: type == "directory") (builtins.readDir kudoSkillsDir)
   );
 
-  # Codex gets only the harness-neutral ones: kudo-design and kudo-session-list
-  # (MCP tools + `kudo-shim`) and kudo-puppet-exit; kudo-puppet-enter has a Codex
-  # edition below; -drive stays Claude Code only for now.
-  codexDirs = lib.filter (n: builtins.elem n [ "kudo-design" "kudo-session-list" "kudo-puppet-exit" ]) presentKudoSkills;
+  # Codex gets the same skills as Claude Code. kudo-puppet-enter has a Codex
+  # edition below, so it is linked explicitly instead.
+  codexDirs = lib.filter (n: n != "kudo-puppet-enter") presentKudoSkills;
 
   link = target: srcRoot: name: {
     name = "${target}/${name}";
@@ -33,6 +32,7 @@ in
 {
   home.file = builtins.listToAttrs (
     (map (link ".claude/skills" ./.) dirs)
+    ++ (map (link ".codex/skills" ./.) dirs)
     ++ (map (link ".claude/skills" kudoSkillsDir) presentKudoSkills)
     ++ (map (link ".codex/skills" kudoSkillsDir) codexDirs)
   ) // {

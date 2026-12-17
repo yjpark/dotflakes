@@ -226,6 +226,11 @@ let
       # the puppet wake is a Stop hook.
       argv = ''zellij-puppet --label codex codex --dangerously-bypass-approvals-and-sandbox --dangerously-bypass-hook-trust "$kudo-puppet-enter"'';
     }
+    {
+      name = "codex-deepseek";
+      # Same as codex, through the DeepSeek profile + OneCLI placeholder key.
+      argv = ''zellij-puppet --label codex-deepseek codex-deepseek --dangerously-bypass-approvals-and-sandbox --dangerously-bypass-hook-trust "$kudo-puppet-enter"'';
+    }
   ];
   puppetsMarker = "// managed by home flakes: refreshed on switch; delete this line to keep your edits";
   puppetsStyx = pkgs.writeText "puppets.styx" ''
