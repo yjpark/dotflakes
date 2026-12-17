@@ -11,6 +11,7 @@ let
   # symlinks, home-manager merges managed fragments into the existing files on
   # activation, keeping whatever Codex and the user wrote.
   edgerRepos = [ "hub" "jig" "kinora" "kudo" "kura" "moco" "tsui" ];
+  codexPkg = flake.inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.codex;
   kudoMcp = lib.optionalAttrs (lib.attrByPath [ "services" "kudo-node" "enable" ] false config) {
     kudo = {
       command = "${config.home.profileDirectory}/bin/kudo-mcp";
@@ -38,11 +39,87 @@ let
 
   managedConfigJson = pkgs.writeText "codex-managed-config.json" (builtins.toJSON managedConfig);
 
+  # tomli-w lets us rewrite the merged file losslessly enough for Codex (which
+  # reads plain TOML); comments in the user's file are not preserved.
+  python = pkgs.python3.withPackages (ps: [ ps.tomli-w ]);
+
+  # Codex only knows the bundled OpenAI models; DeepSeek model names decode
+  # into fallback metadata unless they appear in a model catalog
+  # (model_catalog_json). Build a catalog from the bundled one plus entries for
+  # the DeepSeek models, cloning a bundled entry as the metadata template so
+  # prompts/feature flags track the installed Codex version.
+  codexModelCatalog = pkgs.runCommand "codex-deepseek-model-catalog.json" {
+    nativeBuildInputs = [ python ];
+  } ''
+    export HOME="$TMPDIR"
+    export CODEX_HOME="$TMPDIR/codex-home"
+    mkdir -p "$CODEX_HOME"
+    ${codexPkg}/bin/codex debug models --bundled > bundled.json
+    ${python}/bin/python3 -I ${catalogPy} bundled.json "$out"
+  '';
+  catalogPy = pkgs.writeText "codex-deepseek-model-catalog.py" ''
+    import copy, json, sys
+
+    bundled_path, out_path = sys.argv[1], sys.argv[2]
+    catalog = json.load(open(bundled_path))
+    models = catalog["models"]
+    template = next((m for m in models if m["slug"] == "gpt-5.5"), models[0])
+
+    def make_model(slug, display_name, description):
+        m = copy.deepcopy(template)
+        m.update(
+            slug=slug,
+            display_name=display_name,
+            description=description,
+            context_window=1048576,
+            max_context_window=1048576,
+            auto_compact_token_limit=None,
+            effective_context_window_percent=100,
+            input_modalities=["text"],
+            priority=100,
+            additional_speed_tiers=[],
+            service_tiers=[],
+            availability_nux=None,
+            upgrade=None,
+            default_reasoning_summary="auto",
+            supported_reasoning_levels=[],
+            apply_patch_tool_type=None,
+            web_search_tool_type="text",
+            supports_search_tool=False,
+            supports_experimental_context=False,
+            supports_reasoning_effort_updates=False,
+            experimental_supported_tools=[],
+            use_responses_lite=False,
+            node_repl_auto_review_required=False,
+            node_repl_disabled=False,
+            tool_mode=None,
+            multi_agent_version=None,
+        )
+        m.pop("default_reasoning_level", None)
+        prompt = m.get("base_instructions", "").replace(
+            "a coding agent based on GPT-5", "a coding agent powered by DeepSeek"
+        )
+        m["base_instructions"] = prompt
+        msgs = m.get("model_messages")
+        if isinstance(msgs, dict) and "instructions_template" in msgs:
+            msgs["instructions_template"] = msgs["instructions_template"].replace(
+                "a coding agent based on GPT-5", "a coding agent powered by DeepSeek"
+            )
+        return m
+
+    models.extend([
+        make_model("deepseek-flash", "DeepSeek Flash", "DeepSeek Flash via the DeepSeek API."),
+        make_model("deepseek-v4-pro", "DeepSeek V4 Pro", "DeepSeek V4 Pro via the DeepSeek API."),
+    ])
+    json.dump(catalog, open(out_path, "w"), separators=(",", ":"))
+  '';
+
   # DeepSeek is mainly for cost control; pass -m deepseek-v4-pro for the pro model.
   # Yolo mode is the default: no approvals and no sandbox.
   deepseekManagedConfig = {
     model = "deepseek-flash";
     model_provider = "deepseek";
+    model_catalog_json = "${codexModelCatalog}";
     # DeepSeek's 1M window, compact at 75% (same window as claude-deepseek).
     model_context_window = 1048576;
     model_auto_compact_token_limit = 786432;
@@ -74,10 +151,6 @@ let
   codexDeepseekAppServer = pkgs.writeShellScriptBin "codex-deepseek-app-server" ''
     exec codex ${lib.escapeShellArgs deepseekConfigOverrides} app-server "$@"
   '';
-
-  # tomli-w lets us rewrite the merged file losslessly enough for Codex (which
-  # reads plain TOML); comments in the user's file are not preserved.
-  python = pkgs.python3.withPackages (ps: [ ps.tomli-w ]);
 
   mergeScript = pkgs.writeShellScript "codex-config-merge" ''
     exec ${python}/bin/python3 -I ${mergePy} "$@"
