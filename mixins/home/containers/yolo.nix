@@ -246,7 +246,13 @@ let
           ${lib.concatMapStringsSep "\n      " (v: "${v.name} (${v.argv})") puppetVariants}
         }
         cwds (
+          "/home/yj/agents/edger/hub"
+          "/home/yj/agents/edger/jig"
+          "/home/yj/agents/edger/kinora"
           "/home/yj/agents/edger/kudo"
+          "/home/yj/agents/edger/kura"
+          "/home/yj/agents/edger/moco"
+          "/home/yj/agents/edger/tsui"
           "/home/yj/agents/flakes"
           "/home/yj/agents/hands"
           "/home/yj/agents/irori"

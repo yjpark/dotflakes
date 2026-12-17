@@ -5,11 +5,12 @@
 , ...
 }:
 let
-  # Codex owns ~/.codex/config.toml: it writes project trust there
-  # (`[projects."<cwd>"] trust_level = "trusted"`) and hook trust hashes. So
-  # instead of making it a read-only Nix symlink, home-manager merges this
-  # managed fragment into the existing file on activation, keeping whatever
-  # Codex and the user wrote.
+  # Codex owns ~/.codex/config.toml and the per-profile
+  # ~/.codex/deepseek.config.toml: it writes project trust, model hints, and
+  # hook trust hashes into them. So instead of making them read-only Nix
+  # symlinks, home-manager merges managed fragments into the existing files on
+  # activation, keeping whatever Codex and the user wrote.
+  edgerRepos = [ "hub" "jig" "kinora" "kudo" "kura" "moco" "tsui" ];
   kudoMcp = lib.optionalAttrs (lib.attrByPath [ "services" "kudo-node" "enable" ] false config) {
     kudo = {
       command = "${config.home.profileDirectory}/bin/kudo-mcp";
@@ -23,16 +24,39 @@ let
     # trusted in config.toml; the puppet recipes spawn in these repos.
     projects = {
       "${config.home.homeDirectory}/agents/flakes".trust_level = "trusted";
-      "${config.home.homeDirectory}/agents/edger/kudo".trust_level = "trusted";
       "${config.home.homeDirectory}/agents/hands".trust_level = "trusted";
       "${config.home.homeDirectory}/agents/irori".trust_level = "trusted";
-    };
+    } // lib.listToAttrs (map
+      (repo: lib.nameValuePair "${config.home.homeDirectory}/agents/edger/${repo}" {
+        trust_level = "trusted";
+      })
+      edgerRepos);
     # Only kudo globally; external MCP servers live in ~/agents/hands and load
     # from its project-scoped .codex/config.toml only for sessions started there.
     mcp_servers = kudoMcp;
   };
 
   managedConfigJson = pkgs.writeText "codex-managed-config.json" (builtins.toJSON managedConfig);
+
+  # DeepSeek is mainly for cost control; pass -m deepseek-v4-pro for the pro model.
+  # Yolo mode is the default: no approvals and no sandbox.
+  deepseekManagedConfig = {
+    model = "deepseek-flash";
+    model_provider = "deepseek";
+    # DeepSeek's 1M window, compact at 75% (same window as claude-deepseek).
+    model_context_window = 1048576;
+    model_auto_compact_token_limit = 786432;
+    approval_policy = "never";
+    sandbox_mode = "danger-full-access";
+    model_providers.deepseek = {
+      name = "DeepSeek";
+      base_url = "https://api.deepseek.com";
+      env_key = "DEEPSEEK_API_KEY";
+      wire_api = "responses";
+    };
+  };
+
+  deepseekConfigJson = pkgs.writeText "codex-deepseek-managed-config.json" (builtins.toJSON deepseekManagedConfig);
 
   # tomli-w lets us rewrite the merged file losslessly enough for Codex (which
   # reads plain TOML); comments in the user's file are not preserved.
@@ -68,11 +92,17 @@ let
     merge(existing, managed)
     rendered = tomli_w.dumps(existing)
     old = config_path.read_text() if config_path.exists() else ""
-    if old == rendered:
+    if old == rendered and not config_path.is_symlink():
         raise SystemExit(0)
 
     config_path.parent.mkdir(parents=True, exist_ok=True)
-    mode = (config_path.stat().st_mode & 0o777) if config_path.exists() else 0o600
+    # Replace read-only symlinks (old Nix-managed files) with writable regular files.
+    if config_path.is_symlink() or not config_path.exists():
+        mode = 0o600
+    else:
+        mode = config_path.stat().st_mode & 0o777
+        if not (mode & 0o200):
+            mode = 0o600
     fd, tmp = tempfile.mkstemp(prefix=".config.toml.", dir=config_path.parent)
     try:
         with os.fdopen(fd, "w") as fh:
@@ -88,22 +118,8 @@ let
   '';
 in
 {
-  home.file.".codex/deepseek.config.toml".text = ''
-    # DeepSeek is mainly for cost control; pass -m deepseek-v4-pro for the pro model.
-    model = "deepseek-flash"
-    model_provider = "deepseek"
-    # DeepSeek's 1M window, compact at 75% (same window as claude-deepseek).
-    model_context_window = 1048576
-    model_auto_compact_token_limit = 786432
-
-    [model_providers.deepseek]
-    name = "DeepSeek"
-    base_url = "https://api.deepseek.com"
-    env_key = "DEEPSEEK_API_KEY"
-    wire_api = "responses"
-  '';
-
   home.activation.codexConfigMerge = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     run ${mergeScript} "${config.home.homeDirectory}/.codex/config.toml" "${managedConfigJson}"
+    run ${mergeScript} "${config.home.homeDirectory}/.codex/deepseek.config.toml" "${deepseekConfigJson}"
   '';
 }
