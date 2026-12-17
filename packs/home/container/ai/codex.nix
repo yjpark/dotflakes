@@ -35,6 +35,19 @@ let
     # Only kudo globally; external MCP servers live in ~/agents/hands and load
     # from its project-scoped .codex/config.toml only for sessions started there.
     mcp_servers = kudoMcp;
+    # Built-in TUI status line (matches the work flakes setup). Animations stay
+    # off because the streaming commit animation can duplicate a reply in
+    # zellij on older Codex versions.
+    tui = {
+      status_line = [
+        "model-with-reasoning"
+        "context-used"
+        "context-window-size"
+        "used-tokens"
+        "git-branch"
+      ];
+      animations = false;
+    };
   };
 
   managedConfigJson = pkgs.writeText "codex-managed-config.json" (builtins.toJSON managedConfig);
@@ -136,7 +149,7 @@ let
   deepseekConfigJson = pkgs.writeText "codex-deepseek-managed-config.json" (builtins.toJSON deepseekManagedConfig);
 
   # `codex app-server` rejects --profile, so codex-deepseek runs it with the
-  # deepseek settings as -c overrides (needed by codex-powerline's bridge).
+  # deepseek settings as -c overrides.
   deepseekConfigOverrides = let
     render = prefix: value:
       if builtins.isAttrs value then
