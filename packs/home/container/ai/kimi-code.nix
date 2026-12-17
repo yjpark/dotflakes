@@ -6,9 +6,6 @@
 }:
 let
   kimi-code = flake.inputs.kimi-code.packages.${pkgs.stdenv.hostPlatform.system};
-  workspaceHome = "${config.home.homeDirectory}/.gemini/extensions/google-workspace";
-  workspaceReadOnly = "docs.write:off,drive.write:off,calendar.write:off,chat.write:off,gmail.write:off";
-  workspaceLibraryPath = lib.makeLibraryPath [ pkgs.libsecret pkgs.glib pkgs.stdenv.cc.cc.lib ];
   brainstormingSkill = pkgs.runCommand "kimi-brainstorming-skill" { } ''
     cp -r ${../programs/claude/external-skills/brainstorming-skill} $out
     chmod -R u+w $out
@@ -24,11 +21,6 @@ let
       env.KUDO_AGENT_HARNESS = "kimi";
     };
   };
-  google-workspace-auth = pkgs.writeShellScriptBin "google-workspace-auth" ''
-    export LD_LIBRARY_PATH="${workspaceLibraryPath}''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-    export WORKSPACE_FEATURE_OVERRIDES="${workspaceReadOnly}"
-    exec ${pkgs.nodejs}/bin/node ${workspaceHome}/scripts/auth-utils.js "$@"
-  '';
 in
 {
   options.kimiCode.defaultPermissionMode = lib.mkOption {
@@ -42,7 +34,6 @@ in
     # mcpServers is set), so it is not listed again here.
     home.packages = [
       kimi-code.default
-      google-workspace-auth
     ];
 
     home.file.".kimi-code/skills/brainstorming-skill" = {
@@ -50,31 +41,9 @@ in
       recursive = true;
     };
 
-    # Host monitoring, Cloudflare's hosted API, and read-only Google Workspace.
+    # Only kudo globally; external MCP servers live in ~/agents/hands.
     home.file.".kimi-code/mcp.json".text = builtins.toJSON {
-      mcpServers = {
-        victoriametrics = {
-          type = "http";
-          url = "http://${config.me.monitoringHub}:8430/mcp";
-        };
-        victorialogs = {
-          type = "http";
-          url = "http://${config.me.monitoringHub}:9430/mcp";
-        };
-        cloudflare = {
-          type = "http";
-          url = "https://mcp.cloudflare.com/mcp";
-        };
-        google-workspace = {
-          command = "${pkgs.nodejs}/bin/node";
-          args = [ "${workspaceHome}/workspace-server/dist/index.js" ];
-          cwd = workspaceHome;
-          env = {
-            LD_LIBRARY_PATH = workspaceLibraryPath;
-            WORKSPACE_FEATURE_OVERRIDES = workspaceReadOnly;
-          };
-        };
-      } // kudoMcp;
+      mcpServers = kudoMcp;
     };
 
     home.activation.kimiCodeDefaults = lib.hm.dag.entryAfter [ "writeBoundary" ] ''

@@ -20,22 +20,16 @@ let
 
   managedConfig = {
     # kudo's Codex trust preflight refuses a puppet spawn whose cwd is not
-    # trusted in config.toml; the puppet recipes spawn in these two repos.
+    # trusted in config.toml; the puppet recipes spawn in these repos.
     projects = {
       "${config.home.homeDirectory}/agents/flakes".trust_level = "trusted";
       "${config.home.homeDirectory}/agents/edger/kudo".trust_level = "trusted";
+      "${config.home.homeDirectory}/agents/hands".trust_level = "trusted";
+      "${config.home.homeDirectory}/agents/irori".trust_level = "trusted";
     };
-    mcp_servers = {
-      victoriametrics = {
-        url = "http://${config.me.monitoringHub}:8430/mcp";
-      };
-      victorialogs = {
-        url = "http://${config.me.monitoringHub}:9430/mcp";
-      };
-      cloudflare = {
-        url = "https://mcp.cloudflare.com/mcp";
-      };
-    } // kudoMcp;
+    # Only kudo globally; external MCP servers live in ~/agents/hands and load
+    # from its project-scoped .codex/config.toml only for sessions started there.
+    mcp_servers = kudoMcp;
   };
 
   managedConfigJson = pkgs.writeText "codex-managed-config.json" (builtins.toJSON managedConfig);

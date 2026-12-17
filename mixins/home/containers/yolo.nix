@@ -248,6 +248,8 @@ let
         cwds (
           "/home/yj/agents/edger/kudo"
           "/home/yj/agents/flakes"
+          "/home/yj/agents/hands"
+          "/home/yj/agents/irori"
         )
       }
     )
