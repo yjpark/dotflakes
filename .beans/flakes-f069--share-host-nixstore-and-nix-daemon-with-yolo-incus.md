@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T14:54:18Z
-updated_at: 2026-12-13T15:28:43Z
+updated_at: 2026-12-17T10:44:27Z
 ---
 
 From puppet controller prompt #2: Right now, yolo (the Incus container) has its own separate /nix/store, which takes extra disk space and slows down builds. Set up the yolo Incus container to use the host's nix-daemon and /nix/store to make it faster and save space.
@@ -44,3 +44,9 @@ From puppet controller prompt #2: Right now, yolo (the Incus container) has its 
 - Replaced it with a container-side Unix proxy (`bind=instance`, `mode=0666`) in the live yolo config and the idempotent attach script.
 - yolo starts successfully; `/nix/store` is read-only and both root and `yj` can query the host daemon with `nix store info`.
 - `mise run build-host` passes on edger.
+
+## Root Nix fix (2026-12-17)
+- `mise run _switch-host` failed with `error: remounting "/nix/store" writable: Operation not permitted` from `sudo nix-env`: sudo drops `NIX_REMOTE=daemon`, so root opened the local store against the ro host mount.
+- Added `nix.settings.store = "daemon"` to `nixos/containers/yolo/shared-store.nix` so `/etc/nix/nix.conf` applies to root/sudo too.
+- Rebuilt and switched yolo; `sudo nix store info` now reports `Store URL: daemon` (Nix 2.35.6).
+- [x] Container config nixos/containers/yolo/shared-store.nix: mask local nix-daemon socket/service (applied at maintenance-window switch)

@@ -17,6 +17,10 @@
     nix.daemon.enable = false;
     # /nix/store is a read-only bind mount of the host's store.
     nix.optimise.automatic = false;
+    # Put `store = daemon` in /etc/nix/nix.conf so root/sudo (which drops the
+    # NIX_REMOTE env var) also uses the host daemon instead of opening the
+    # local store and trying to remount /nix/store writable (EPERM in LXC).
+    nix.settings.store = "daemon";
     environment.variables.NIX_REMOTE = "daemon";
     # OpenSSH rejects Include'd files owned by nobody:nogroup (the shared host
     # /nix/store UID inside an unprivileged container), so drop systemd-ssh-proxy's
