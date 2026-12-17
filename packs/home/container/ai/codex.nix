@@ -95,7 +95,8 @@ let
 in
 {
   home.file.".codex/deepseek.config.toml".text = ''
-    model = "deepseek-v4-pro"
+    # DeepSeek is mainly for cost control; pass -m deepseek-v4-pro for the pro model.
+    model = "deepseek-flash"
     model_provider = "deepseek"
     # DeepSeek's 1M window, compact at 75% (same window as claude-deepseek).
     model_context_window = 1048576
