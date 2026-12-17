@@ -21,4 +21,11 @@ unset OPENAI_API_KEY OPENAI_BASE_URL
 
 export DEEPSEEK_API_KEY="onecli-managed"
 
+# `codex app-server` does not accept --profile; route it through the wrapper
+# that applies the deepseek settings as -c overrides instead.
+if [[ "${1:-}" == "app-server" ]]; then
+  shift
+  exec codex-deepseek-app-server "$@"
+fi
+
 exec codex --profile deepseek "$@"

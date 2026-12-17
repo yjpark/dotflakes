@@ -58,6 +58,23 @@ let
 
   deepseekConfigJson = pkgs.writeText "codex-deepseek-managed-config.json" (builtins.toJSON deepseekManagedConfig);
 
+  # `codex app-server` rejects --profile, so codex-deepseek runs it with the
+  # deepseek settings as -c overrides (needed by codex-powerline's bridge).
+  deepseekConfigOverrides = let
+    render = prefix: value:
+      if builtins.isAttrs value then
+        lib.concatLists (lib.mapAttrsToList
+          (key: val: render (if prefix == "" then key else "${prefix}.${key}") val)
+          value)
+      else
+        [ "-c" "${prefix}=${builtins.toJSON value}" ];
+  in
+  render "" deepseekManagedConfig;
+
+  codexDeepseekAppServer = pkgs.writeShellScriptBin "codex-deepseek-app-server" ''
+    exec codex ${lib.escapeShellArgs deepseekConfigOverrides} app-server "$@"
+  '';
+
   # tomli-w lets us rewrite the merged file losslessly enough for Codex (which
   # reads plain TOML); comments in the user's file are not preserved.
   python = pkgs.python3.withPackages (ps: [ ps.tomli-w ]);
@@ -118,6 +135,8 @@ let
   '';
 in
 {
+  home.packages = [ codexDeepseekAppServer ];
+
   home.activation.codexConfigMerge = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     run ${mergeScript} "${config.home.homeDirectory}/.codex/config.toml" "${managedConfigJson}"
     run ${mergeScript} "${config.home.homeDirectory}/.codex/deepseek.config.toml" "${deepseekConfigJson}"

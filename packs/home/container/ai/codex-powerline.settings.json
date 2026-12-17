@@ -1,0 +1,27 @@
+{
+  "version": 4,
+  "colorLevel": 3,
+  "defaultPadding": " ",
+  "defaultPaddingSide": "both",
+  "lines": [
+    [
+      { "id": "model", "type": "model", "rawValue": true },
+      { "id": "context", "type": "context-percentage" },
+      { "id": "cwd", "type": "current-working-dir", "rawValue": true },
+      { "id": "branch", "type": "git-branch", "rawValue": true },
+      { "id": "session", "type": "session-usage" },
+      { "id": "weekly", "type": "weekly-usage" },
+      { "id": "permissions", "type": "permissions", "rawValue": true }
+    ]
+  ],
+  "powerline": {
+    "enabled": true,
+    "separators": [""],
+    "separatorInvertBackground": [false],
+    "startCaps": [],
+    "endCaps": [],
+    "theme": "nord",
+    "autoAlign": false,
+    "continueThemeAcrossLines": false
+  }
+}
