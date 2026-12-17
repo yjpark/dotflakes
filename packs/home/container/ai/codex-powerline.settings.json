@@ -3,21 +3,84 @@
   "colorLevel": 3,
   "defaultPadding": " ",
   "defaultPaddingSide": "both",
+  "defaultSeparator": "",
   "lines": [
     [
-      { "id": "model", "type": "model", "rawValue": true },
-      { "id": "context", "type": "context-percentage" },
-      { "id": "cwd", "type": "current-working-dir", "rawValue": true },
-      { "id": "branch", "type": "git-branch", "rawValue": true },
-      { "id": "session", "type": "session-usage" },
-      { "id": "weekly", "type": "weekly-usage" },
-      { "id": "permissions", "type": "permissions", "rawValue": true }
+      {
+        "id": "context",
+        "type": "context-percentage",
+        "color": "hex:2E3440",
+        "backgroundColor": "hex:B48EAD",
+        "metadata": {
+          "label": " "
+        }
+      },
+      {
+        "id": "cwd",
+        "type": "current-working-dir",
+        "color": "hex:2E3440",
+        "backgroundColor": "hex:A3BE8C",
+        "metadata": {
+          "label": "󰉋 ",
+          "segments": "1"
+        }
+      },
+      {
+        "id": "model",
+        "type": "model",
+        "color": "hex:2E3440",
+        "backgroundColor": "hex:88C0D0",
+        "metadata": {
+          "label": " "
+        }
+      },
+      {
+        "id": "session",
+        "type": "session-usage",
+        "color": "hex:2E3440",
+        "backgroundColor": "hex:EBCB8B",
+        "merge": "no-padding",
+        "metadata": {
+          "label": "󰪞 "
+        }
+      },
+      {
+        "id": "weekly",
+        "type": "weekly-usage",
+        "color": "hex:2E3440",
+        "backgroundColor": "hex:EBCB8B",
+        "metadata": {
+          "label": "󰃭 "
+        }
+      },
+      {
+        "id": "clock",
+        "type": "session-clock",
+        "color": "hex:2E3440",
+        "backgroundColor": "hex:A3BE8C",
+        "metadata": {
+          "label": "󱦻 "
+        }
+      },
+      {
+        "id": "permissions",
+        "type": "permissions",
+        "color": "hex:2E3440",
+        "backgroundColor": "hex:88C0D0",
+        "metadata": {
+          "label": "󱋵 "
+        }
+      }
     ]
   ],
   "powerline": {
-    "enabled": true,
-    "separators": [""],
-    "separatorInvertBackground": [false],
+    "enabled": false,
+    "separators": [
+      ""
+    ],
+    "separatorInvertBackground": [
+      false
+    ],
     "startCaps": [],
     "endCaps": [],
     "theme": "nord",
