@@ -1,5 +1,7 @@
 { lib
 , flake
+, pkgs
+, config
 , ...
 }:
 let
@@ -18,8 +20,30 @@ let
   );
 
   # Codex gets the same skills as Claude Code. kudo-puppet-enter has a Codex
-  # edition below, so it is linked explicitly instead.
+  # edition below, so it is selected explicitly instead.
   codexDirs = lib.filter (n: n != "kudo-puppet-enter") presentKudoSkills;
+
+  codexSkillNames = lib.unique (dirs ++ codexDirs ++ [ "kudo-puppet-enter" ]);
+
+  # Codex ignores SKILL.md files that are symlinks, so assemble a real tree and
+  # have activation copy it into ~/.agents/skills (the user-skill directory Codex
+  # scans) instead of linking it through home-manager.
+  codexSkillsTree = pkgs.runCommand "codex-skills" { } (
+    ''
+      mkdir -p $out
+    ''
+    + lib.concatMapStringsSep "\n" (name: ''
+      cp -rL ${./. + "/${name}"} $out/${name}
+    '') dirs
+    + lib.concatMapStringsSep "\n" (name: ''
+      cp -rL ${kudoSkillsDir + "/${name}"} $out/${name}
+    '') codexDirs
+    + ''
+      mkdir -p $out/kudo-puppet-enter
+      cp -L ${./codex/kudo-puppet-enter/SKILL.md} $out/kudo-puppet-enter/SKILL.md
+      cp -L ${kudoSkillsDir}/kudo-puppet-enter/SKILL.md $out/kudo-puppet-enter/upstream.md
+    ''
+  );
 
   link = target: srcRoot: name: {
     name = "${target}/${name}";
@@ -32,13 +56,17 @@ in
 {
   home.file = builtins.listToAttrs (
     (map (link ".claude/skills" ./.) dirs)
-    ++ (map (link ".codex/skills" ./.) dirs)
     ++ (map (link ".claude/skills" kudoSkillsDir) presentKudoSkills)
-    ++ (map (link ".codex/skills" kudoSkillsDir) codexDirs)
-  ) // {
-    # Codex edition of puppet-enter: our SKILL.md overrides the harness-specific
-    # parts and points at the upstream text (kept as upstream.md so it never drifts).
-    ".codex/skills/kudo-puppet-enter/SKILL.md".source = ./codex/kudo-puppet-enter/SKILL.md;
-    ".codex/skills/kudo-puppet-enter/upstream.md".source = kudoSkillsDir + "/kudo-puppet-enter/SKILL.md";
-  };
+  );
+
+  home.activation.codexSkillsStage = lib.hm.dag.entryAfter [ "writeBoundary" ] (
+    ''
+      _codex_skills="${config.home.homeDirectory}/.agents/skills"
+      run ${pkgs.coreutils}/bin/mkdir -p "$_codex_skills"
+    ''
+    + lib.concatMapStringsSep "\n" (name: ''
+      run ${pkgs.coreutils}/bin/rm -rf "$_codex_skills/${name}"
+      run ${pkgs.coreutils}/bin/cp -rL --no-preserve=mode ${codexSkillsTree}/${name} "$_codex_skills/${name}"
+    '') codexSkillNames
+  );
 }
