@@ -10,6 +10,7 @@ let
     "localhost"
     "127.0.0.1"
     "::1"
+    "10.100.0.4"
     "anthropic.com"
     ".anthropic.com"
     "claude.ai"

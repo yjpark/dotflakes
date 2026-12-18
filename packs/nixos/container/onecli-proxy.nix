@@ -4,6 +4,8 @@ let
     "localhost"
     "127.0.0.1"
     "::1"
+    # Bifrost MCP gateway on the incus bridge (direct HTTP, never via OneCLI).
+    "10.100.0.4"
     "anthropic.com"
     ".anthropic.com"
     "claude.ai"
