@@ -5,7 +5,7 @@ let
   r2Env = "-%h/.config/kudo/r2.env";
   hubEnv = "-%h/.config/kudo/hub.env";
   # Mirrors packs/nixos/container/onecli-proxy.nix so kudo-node jobs (claude-deepseek,
-  # claude-kimi, codex recipes) inherit the same OneCLI proxy env as login shells.
+  # codex recipes) inherit the same OneCLI proxy env as login shells.
   onecliNoProxy = lib.concatStringsSep "," [
     "localhost"
     "127.0.0.1"
@@ -216,10 +216,6 @@ let
     {
       name = "claude-deepseek";
       argv = "zellij-puppet --label claude-deepseek claude-deepseek --dangerously-skip-permissions --settings ${claudePuppetHooksPath} /kudo-puppet-enter";
-    }
-    {
-      name = "claude-kimi";
-      argv = "zellij-puppet --label claude-kimi claude-kimi --dangerously-skip-permissions --settings ${claudePuppetHooksPath} /kudo-puppet-enter";
     }
     {
       name = "codex";

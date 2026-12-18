@@ -14,9 +14,7 @@ let
     ".claude.com"
     # The kimi CLI keeps its subscription OAuth login on the agent, and OneCLI
     # refuses hosts it holds no credential for, so this container-wide list
-    # keeps every kimi host direct. claude-kimi strips these two entries from
-    # its own NO_PROXY and reaches api.kimi.com through OneCLI with the
-    # KIMI_API_KEY credential instead.
+    # keeps every kimi host direct.
     "kimi.com"
     ".kimi.com"
     # Antigravity also keeps its subscription login on the agent. Its Google

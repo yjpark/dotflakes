@@ -76,9 +76,7 @@ in
   # claude-code itself is installed by programs.claude-code (as a wrapper once
   # mcpServers is set), so it is not listed again here.
   home.packages = [
-    llm-agents.agent-browser
     llm-agents.antigravity-cli
-    llm-agents.opencode
     llm-agents.codex
 
     /*

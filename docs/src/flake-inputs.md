@@ -25,7 +25,6 @@ All inputs are declared in `flake.nix`. This page documents the purpose of each.
 
 | Input | Purpose |
 |-------|---------|
-| `claude-desktop` | Claude desktop application |
 | `niri` | Wayland compositor |
 | `xremap-flake` | Key remapper for Wayland/X11 |
 | `antigravity` | (UI tool) |

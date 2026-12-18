@@ -138,6 +138,7 @@ let
     model_auto_compact_token_limit = 786432;
     approval_policy = "never";
     sandbox_mode = "danger-full-access";
+    mcp_servers = kudoMcp;
     model_providers.deepseek = {
       name = "DeepSeek";
       base_url = "https://api.deepseek.com";
@@ -186,7 +187,9 @@ let
 
     def merge(dst, src):
         for key, value in src.items():
-            if isinstance(value, dict) and isinstance(dst.get(key), dict):
+            if key == "mcp_servers":
+                dst[key] = value
+            elif isinstance(value, dict) and isinstance(dst.get(key), dict):
                 merge(dst[key], value)
             else:
                 dst[key] = value

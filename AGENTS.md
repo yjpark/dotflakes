@@ -86,7 +86,7 @@ Primary: `nixpkgs` (nixos-unstable), `home-manager`, `flake-parts`, `jig` (`gith
 
 Software: `sops-nix`, `nixvim`, `solaar` (Logitech), `llm-agents`
 
-Desktop/UI: `claude-desktop`, `niri` (Wayland compositor), `xremap-flake`, `antigravity`, `jjui`
+Desktop/UI: `niri` (Wayland compositor), `xremap-flake`, `antigravity`, `jjui`
 
 ## Planning
 
