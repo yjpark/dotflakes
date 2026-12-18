@@ -4,6 +4,7 @@
 
 - [Architecture](architecture.md)
 - [Key Commands](commands.md)
+- [Manual NixOS Switch with Proxy](manual-nixos-switch-proxy.md)
 - [Home Manager](home-manager.md)
 - [Secrets](secrets.md)
 - [Flake Inputs](flake-inputs.md)
