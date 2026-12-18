@@ -24,6 +24,16 @@ let
   codexDirs = lib.filter (n: n != "kudo-puppet-enter") presentKudoSkills;
 
   codexSkillNames = lib.unique (dirs ++ codexDirs ++ [ "kudo-puppet-enter" ]);
+  retiredCodexSkillNames = [
+    "brainstorming-skill"
+    "ctx-auto"
+    "ctx-keep"
+    "ctx-sparse"
+    "internalize"
+    "start-night-shift"
+    "tinker-plan"
+    "wander-chat"
+  ];
 
   # Codex ignores SKILL.md files that are symlinks, so assemble a real tree and
   # have activation copy it into ~/.agents/skills (the user-skill directory Codex
@@ -64,6 +74,9 @@ in
       _codex_skills="${config.home.homeDirectory}/.agents/skills"
       run ${pkgs.coreutils}/bin/mkdir -p "$_codex_skills"
     ''
+    + lib.concatMapStringsSep "\n" (name: ''
+      run ${pkgs.coreutils}/bin/rm -rf "$_codex_skills/${name}"
+    '') retiredCodexSkillNames
     + lib.concatMapStringsSep "\n" (name: ''
       run ${pkgs.coreutils}/bin/rm -rf "$_codex_skills/${name}"
       run ${pkgs.coreutils}/bin/cp -rL --no-preserve=mode ${codexSkillsTree}/${name} "$_codex_skills/${name}"

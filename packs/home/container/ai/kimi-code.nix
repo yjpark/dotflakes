@@ -6,14 +6,6 @@
 }:
 let
   kimi-code = flake.inputs.kimi-code.packages.${pkgs.stdenv.hostPlatform.system};
-  brainstormingSkill = pkgs.runCommand "kimi-brainstorming-skill" { } ''
-    cp -r ${../programs/claude/external-skills/brainstorming-skill} $out
-    chmod -R u+w $out
-    substituteInPlace $out/SKILL.md \
-      --replace-fail 'write the validated design/ideas to an appropriate markdown file (e.g., `docs/plans/YYYY-MM-DD-<topic>-design.md`) and commit' 'record the validated design/ideas in the project planning system (beans in this repository) and commit' \
-      --replace-fail 'Document["Document the result — write validated design to docs/plans/YYYY-MM-DD-topic-design.md and commit"]' 'Document["Document the result — record validated design in the project planning system and commit"]' \
-      --replace-fail 'Notes for Claude Instances' 'Notes for Kimi Code Instances'
-  '';
   kudoMcp = lib.optionalAttrs (lib.attrByPath [ "services" "kudo-node" "enable" ] false config) {
     kudo = {
       command = "${config.home.profileDirectory}/bin/kudo-mcp";
@@ -35,11 +27,6 @@ in
     home.packages = [
       kimi-code.default
     ];
-
-    home.file.".kimi-code/skills/brainstorming-skill" = {
-      source = brainstormingSkill;
-      recursive = true;
-    };
 
     # Only kudo globally; external MCP servers live in ~/agents/hands.
     home.file.".kimi-code/mcp.json".text = builtins.toJSON {

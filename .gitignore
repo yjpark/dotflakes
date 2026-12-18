@@ -7,7 +7,7 @@ result-*
 .envrc.local
 private/
 .serena/
-# session-touched.py log (pickup banner's "not handed off")
+# Local agent and kudo session state
 .claude/state/
 .claude/.settings.local.json.lock
 patches/
