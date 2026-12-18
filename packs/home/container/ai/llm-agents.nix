@@ -78,6 +78,7 @@ in
   home.packages = [
     llm-agents.antigravity-cli
     llm-agents.codex
+    llm-agents.dsh
 
     /*
       dolt

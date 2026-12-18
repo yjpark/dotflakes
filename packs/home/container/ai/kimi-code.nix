@@ -22,6 +22,8 @@ in
   };
 
   config = {
+    home.sessionVariables.KIMI_CODE_NO_AUTO_UPDATE = "1";
+
     # claude-code itself is installed by programs.claude-code (as a wrapper once
     # mcpServers is set), so it is not listed again here.
     home.packages = [

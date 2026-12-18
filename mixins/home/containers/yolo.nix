@@ -228,6 +228,10 @@ let
       # Same as codex, through the DeepSeek profile + OneCLI placeholder key.
       argv = ''zellij-puppet --label codex-deepseek codex-deepseek --dangerously-bypass-approvals-and-sandbox --dangerously-bypass-hook-trust "$kudo-puppet-enter"'';
     }
+    {
+      name = "dsh-deepseek";
+      argv = "zellij-puppet --label dsh-deepseek dsh-puppet";
+    }
   ];
   puppetsMarker = "// managed by home flakes: refreshed on switch; delete this line to keep your edits";
   puppetsStyx = pkgs.writeText "puppets.styx" ''
@@ -312,8 +316,8 @@ in
   services.kudo-node.environment.KUDO_AGENT_HARNESS = "kimi";
 
   # Puppets spawned with worktree:true get <root>/<repo>-<variant>-<hex> on
-  # branch puppet/<hex>; kudo-node creates the dir itself. No trust entry is
-  # needed because Codex and Claude Code both trust a worktree via its main repo.
+  # branch puppet/<hex>; kudo-node creates the dir itself. Codex and Claude Code
+  # trust a worktree via its main repo; DSH has no project-trust prompt.
   services.kudo-node.environment.KUDO_NODE_WORKTREE_ROOT =
     "${config.home.homeDirectory}/agents/_wt";
 

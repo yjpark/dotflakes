@@ -197,6 +197,11 @@ let
 in
 {
   ingress.containers = defaultContainers;
+  ingress.services.dsh = {
+    title = "DeepSeek Harness";
+    group = "Agents";
+    upstream = "10.100.0.100:3080";
+  };
 
   # dnsmasq on port 5354 for *.incus wildcard DNS resolution.
   # Uses address rules with static IPs — dnsmasq's cname requires the target

@@ -17,6 +17,24 @@ let
   bundle = "/var/lib/ingress/ca-bundle.crt";
   caddyCa = "/var/lib/caddy/.local/share/caddy/pki/authorities/local/root.crt";
 
+  # DSH checks that Host and Origin share the browser-facing authority. The
+  # outer Caddy supplies that authority in X-Forwarded-Host before replacing
+  # Host with the internal port route.
+  dshRoute = ''
+    @dsh {
+      vars_regexp dsh {http.request.host} ^3080\.${lib.escapeRegex domain}$
+      header X-Forwarded-Host *
+    }
+    handle @dsh {
+      reverse_proxy localhost:3080 {
+        header_up Host {http.request.header.X-Forwarded-Host}
+        header_down -X-Frame-Options
+        header_down -Content-Security-Policy
+        header_down -Content-Security-Policy-Report-Only
+      }
+    }
+  '';
+
   # Strip the headers that stop the host hub page from embedding a service.
   portRoute = ''
     @port vars_regexp port {http.request.host} ^(\d+)\.${lib.escapeRegex domain}$
@@ -76,10 +94,12 @@ in
 
         *.${domain} {
           tls internal
+          ${dshRoute}
           ${portRoute}
         }
 
         http://*.${domain} {
+          ${dshRoute}
           ${portRoute}
         }
       '';
