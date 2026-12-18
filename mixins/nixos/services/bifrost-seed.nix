@@ -372,26 +372,17 @@ in
     '';
   };
 
-  # yolo can start, restart, or be recreated after the host seeder runs, so
-  # reconcile its virtual-key copy on a timer as well.
-  systemd.services.bifrost-seed-yolo = {
-    description = "Ensure the hands virtual key is present inside yolo";
-    after = [ "incus.service" "sops-install-secrets.service" ];
-    wants = [ "incus.service" "sops-install-secrets.service" ];
-    serviceConfig.Type = "oneshot";
-    script = ''
-      exec ${pushYoloVk}/bin/bifrost-push-yolo-vk ${config.sops.templates."bifrost-vk.env".path}
-    '';
-  };
-
-  systemd.timers.bifrost-seed-yolo = {
-    description = "Reconcile the hands virtual key inside yolo";
+  # Triggering from a timer makes sops-only changes deterministic even though
+  # /run/secrets is a symlink that moves to a new /run/secrets.d generation.
+  # The seeder is idempotent and only restarts Bifrost when config.json differs.
+  systemd.timers.bifrost-seed = {
+    description = "Periodically reconcile Bifrost config and yolo virtual key";
     wantedBy = [ "timers.target" ];
     timerConfig = {
-      OnBootSec = "30s";
+      OnBootSec = "1min";
       OnUnitActiveSec = "2min";
       AccuracySec = "15s";
-      Unit = "bifrost-seed-yolo.service";
+      Unit = "bifrost-seed.service";
     };
   };
 
