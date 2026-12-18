@@ -96,7 +96,7 @@ in
         ${config.sops.secrets."yolo-hub.key".path} yolo/home/yj/.config/kudo/hub.key
       ${incus} exec yolo -- ${pkgs.util-linux}/bin/runuser -u yj -- \
         env XDG_RUNTIME_DIR=/run/user/1000 systemctl --user try-restart \
-        kudo-node.service kudo-console.service kudo-waker.service || true
+        kudo-node.service kudo-console.service || true
     '';
   };
 }
