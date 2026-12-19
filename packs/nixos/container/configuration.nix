@@ -6,6 +6,12 @@
   # container restart instead of booting back into the original image system.
   imports = [ (modulesPath + "/virtualisation/lxc-container.nix") ];
 
+  # lxc-container.nix selects its rootfs tarball with priority 99, including when
+  # extended for the metadata variant. Select the metadata tarball explicitly.
+  image.modules.lxc-metadata = { config, lib, ... }: {
+    system.build.image = lib.mkOverride 90 config.system.build.metadata;
+  };
+
   # Required for LXC/incus containers
   boot.isContainer = true;
 
