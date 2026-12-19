@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T14:54:18Z
-updated_at: 2026-12-17T10:44:27Z
+updated_at: 2026-12-19T16:28:56Z
 ---
 
 From puppet controller prompt #2: Right now, yolo (the Incus container) has its own separate /nix/store, which takes extra disk space and slows down builds. Set up the yolo Incus container to use the host's nix-daemon and /nix/store to make it faster and save space.
@@ -50,3 +50,8 @@ From puppet controller prompt #2: Right now, yolo (the Incus container) has its 
 - Added `nix.settings.store = "daemon"` to `nixos/containers/yolo/shared-store.nix` so `/etc/nix/nix.conf` applies to root/sudo too.
 - Rebuilt and switched yolo; `sudo nix store info` now reports `Store URL: daemon` (Nix 2.35.6).
 - [x] Container config nixos/containers/yolo/shared-store.nix: mask local nix-daemon socket/service (applied at maintenance-window switch)
+
+## Declarative system GC root (2026-12-20)
+- Host GC had removed yolo's active toplevel, so the shared host store made `/sbin/init` fail with `ENOENT`. Restored 216 paths from the stopped container's private store using `nix copy --no-check-sigs`, refreshed the roots, and started yolo successfully.
+- The host shared-store module now pins each configured container's evaluated `system.build.toplevel` as `/nix/var/nix/gcroots/incus-<name>-system` via tmpfiles. This includes the container system closure in the host system closure and removes the timer-only race for the host-evaluated system; the timer still tracks live system and user profiles.
+- Verified pc and edger evaluation, both flake checks, pc build and switch, valid direct and profile GC roots, and running host/container systemd states.

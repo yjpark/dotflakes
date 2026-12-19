@@ -3,6 +3,9 @@
 # Design: bean flakes-f069.
 #
 # Host-side pieces:
+#   systemd.tmpfiles.rules          pins each container's evaluated NixOS system
+#                                   as a direct host GC root, making its closure
+#                                   part of the host system closure.
 #   incus-yolo-attach-shared-store  idempotently adds the read-only nix-store
 #                                   disk device and nix-daemon-socket proxy
 #                                   device to a container (takes effect on next
@@ -20,6 +23,9 @@ let
   scriptExe =
     name:
     lib.findFirst (s: s.name == name) (throw "script ${name} not found in ./.") scripts;
+  containerSystem =
+    name:
+    flake.inputs.self.nixosConfigurations.${name}.config.system.build.toplevel;
 in
 {
   options.services.incus-shared-store.containers = lib.mkOption {
@@ -30,6 +36,10 @@ in
 
   config = {
     environment.systemPackages = scripts;
+
+    systemd.tmpfiles.rules = map
+      (name: "L+ /nix/var/nix/gcroots/incus-${name}-system - - - - ${containerSystem name}")
+      config.services.incus-shared-store.containers;
 
     systemd.services.incus-yolo-gc-roots = {
       description = "Sync Incus container Nix profiles into host GC roots";
