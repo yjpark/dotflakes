@@ -56,9 +56,10 @@ let
   };
 in
 {
-  # Caddy stays declarative: its upstream fetches (Let's Encrypt) are
-  # unattended and can't run a manual step, and direct from CN they time out.
-  # Its reverse-proxy upstreams (loopback, the incus bridge) are all in
-  # no_proxy, which Caddy's transport honours like any Go HTTP client.
+  # Caddy and NCPS stay declarative: their upstream fetches are unattended
+  # and can't run a manual step, and direct from CN they time out or run slowly.
+  # Their local reverse-proxy/upstream destinations are covered by no_proxy,
+  # which their Go HTTP transports honour.
   systemd.services.caddy.environment = lib.mkIf config.services.caddy.enable env;
+  systemd.services.ncps.environment = lib.mkIf config.services.ncps.enable env;
 }

@@ -22,6 +22,7 @@
     100.127.0.4   p2.yjpark.headscale
     100.127.0.5   mbp.yjpark.headscale
     100.127.0.6   sora.yjpark.headscale
+    100.127.0.7   pc.yjpark.headscale
   '';
 
   networking.firewall.trustedInterfaces = [ "tailscale0" ];

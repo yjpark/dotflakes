@@ -11,6 +11,7 @@ in
     (self + /mixins/nixos/versions/24.11.nix)
     (self + /mixins/nixos/lan/102)
     (self + /mixins/nixos/cn)
+    (self + /mixins/nixos/services/ncps.nix)
     (self + /mixins/nixos/services/incus-ingress)
     (self + /mixins/nixos/services/kudo-hub.nix)
     (self + /mixins/nixos/services/ssh-reverse-hub.nix)
