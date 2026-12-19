@@ -132,7 +132,12 @@ Leave the daemon override in place while further downloads are needed. After
 all builds have finished, `reset-proxy_nix-daemon` removes the override and
 returns the daemon to direct fetching; rebooting has the same effect.
 
-## 5. Reclaim disk space if needed
+## 5. Set up remote network access
+
+For manual Headscale enrollment and the reverse-SSH/autossh fallback through
+hub, see [Manual g1 Network Access](g1-network-access.md).
+
+## 6. Reclaim disk space if needed
 
 A full root filesystem can make an otherwise successful build fail with `No
 space left on device`. Start by deleting only unreferenced Nix paths:
