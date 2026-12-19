@@ -21,6 +21,7 @@ let
   };
 
   managedConfig = {
+    analytics.enabled = false;
     # kudo's Codex trust preflight refuses a puppet spawn whose cwd is not
     # trusted in config.toml; the puppet recipes spawn in these repos.
     projects = {
@@ -61,9 +62,10 @@ let
   # (model_catalog_json). Build a catalog from the bundled one plus entries for
   # the DeepSeek models, cloning a bundled entry as the metadata template so
   # prompts/feature flags track the installed Codex version.
-  codexModelCatalog = pkgs.runCommand "codex-deepseek-model-catalog.json" {
-    nativeBuildInputs = [ python ];
-  } ''
+  codexModelCatalog = pkgs.runCommand "codex-deepseek-model-catalog.json"
+    {
+      nativeBuildInputs = [ python ];
+    } ''
     export HOME="$TMPDIR"
     export CODEX_HOME="$TMPDIR/codex-home"
     mkdir -p "$CODEX_HOME"
@@ -130,6 +132,7 @@ let
   # DeepSeek is mainly for cost control; pass -m deepseek-v4-pro for the pro model.
   # Yolo mode is the default: no approvals and no sandbox.
   deepseekManagedConfig = {
+    analytics.enabled = false;
     model = "deepseek-flash";
     model_provider = "deepseek";
     model_catalog_json = "${codexModelCatalog}";
@@ -151,16 +154,18 @@ let
 
   # `codex app-server` rejects --profile, so codex-deepseek runs it with the
   # deepseek settings as -c overrides.
-  deepseekConfigOverrides = let
-    render = prefix: value:
-      if builtins.isAttrs value then
-        lib.concatLists (lib.mapAttrsToList
-          (key: val: render (if prefix == "" then key else "${prefix}.${key}") val)
-          value)
-      else
-        [ "-c" "${prefix}=${builtins.toJSON value}" ];
-  in
-  render "" deepseekManagedConfig;
+  deepseekConfigOverrides =
+    let
+      render = prefix: value:
+        if builtins.isAttrs value then
+          lib.concatLists
+            (lib.mapAttrsToList
+              (key: val: render (if prefix == "" then key else "${prefix}.${key}") val)
+              value)
+        else
+          [ "-c" "${prefix}=${builtins.toJSON value}" ];
+    in
+    render "" deepseekManagedConfig;
 
   codexDeepseekAppServer = pkgs.writeShellScriptBin "codex-deepseek-app-server" ''
     exec codex ${lib.escapeShellArgs deepseekConfigOverrides} app-server "$@"
