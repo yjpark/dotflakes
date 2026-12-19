@@ -12,7 +12,7 @@ let
       modules = [ (inputs.self + /nixos/${dir}/${name}) ];
     };
 
-  hosts = [ "edger" "a13" "g1" "p2" "pc" "hub.yjpark.org" ];
+  hosts = [ "edger" "a13" "g1" "g1-minimal" "p2" "pc" "hub.yjpark.org" ];
   containers = [ "yolo" "onecli" "searxng" "bifrost" ];
 
   hostConfigs = builtins.listToAttrs (map
