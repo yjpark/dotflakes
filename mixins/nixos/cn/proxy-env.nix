@@ -36,9 +36,11 @@ let
     "127.0.0.1"
     "::1"
     "10.0.0.0/8"
+    "100.0.0.0/8"
     "172.22.0.0/16"
     ".yjpark.org"
     ".yjpark.zerotier"
+    ".yjpark.headscale"
     ".incus"
   ];
 
