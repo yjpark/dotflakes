@@ -41,6 +41,6 @@
     '';
   };
   programs.fish.completions.diag = ''
-    complete -c diag -f -a "list hub edger a13 p2 mbp sora" -d "headscale mesh host or list"
+    complete -c diag -f -a "list hub edger a13 p2 mbp sora pc g1" -d "headscale mesh host or list"
   '';
 }

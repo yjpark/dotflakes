@@ -40,6 +40,8 @@
     100.127.0.4   p2.yjpark.headscale
     100.127.0.5   mbp.yjpark.headscale
     100.127.0.6   sora.yjpark.headscale
+    100.127.0.7   pc.yjpark.headscale
+    100.127.0.8   g1.yjpark.headscale
     # END nix-darwin headscale
     EOF
     cp "$tmp" "$hosts"
