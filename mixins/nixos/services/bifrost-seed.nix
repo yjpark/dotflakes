@@ -61,6 +61,39 @@ let
           ];
         };
       };
+      "bailian-anthropic" = {
+        keys = [
+          {
+            name = "bailian-token-plan";
+            value = config.sops.placeholder."bifrost/bailian_api_key";
+            models = [
+              "qwen4-max"
+              "deepseek-v4-pro"
+              "deepseek-v4.1-flash"
+            ];
+            weight = 1.0;
+          }
+        ];
+        network_config = {
+          base_url = "https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic";
+        };
+        custom_provider_config = {
+          base_provider_type = "anthropic";
+          allowed_requests = {
+            list_models = true;
+            chat_completion = true;
+            chat_completion_stream = true;
+            count_tokens = true;
+            passthrough = true;
+            passthrough_stream = true;
+          };
+        };
+        passthrough = {
+          allowed_routes = [
+            { path = "/v1/**"; }
+          ];
+        };
+      };
     };
     governance = {
       auth_config = {
@@ -91,6 +124,16 @@ let
           provider_configs = [
             {
               provider = "bailian";
+              weight = 1.0;
+              allowed_models = [
+                "qwen4-max"
+                "deepseek-v4-pro"
+                "deepseek-v4.1-flash"
+              ];
+              key_ids = [ "*" ];
+            }
+            {
+              provider = "bailian-anthropic";
               weight = 1.0;
               allowed_models = [
                 "qwen4-max"
