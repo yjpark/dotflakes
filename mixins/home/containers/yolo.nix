@@ -218,6 +218,10 @@ let
       argv = "zellij-puppet --label claude-deepseek claude-deepseek --dangerously-skip-permissions --settings ${claudePuppetHooksPath} /kudo-puppet-enter";
     }
     {
+      name = "claude-bailian";
+      argv = "zellij-puppet --label claude-bailian claude-bailian --dangerously-skip-permissions --settings ${claudePuppetHooksPath} /kudo-puppet-enter";
+    }
+    {
       name = "codex";
       # A spawned session cannot answer Codex's one-time hook-trust prompt, and
       # the puppet wake is a Stop hook.
@@ -227,6 +231,11 @@ let
       name = "codex-deepseek";
       # Same as codex, through the DeepSeek profile + OneCLI placeholder key.
       argv = ''zellij-puppet --label codex-deepseek codex-deepseek --dangerously-bypass-approvals-and-sandbox --dangerously-bypass-hook-trust "$kudo-puppet-enter"'';
+    }
+    {
+      name = "codex-bailian";
+      # Same as codex, through the Bailian profile + Bifrost llm virtual key.
+      argv = ''zellij-puppet --label codex-bailian codex-bailian --dangerously-bypass-approvals-and-sandbox --dangerously-bypass-hook-trust "$kudo-puppet-enter"'';
     }
     {
       name = "dsh-deepseek";

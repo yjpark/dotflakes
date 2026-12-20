@@ -57,12 +57,12 @@ let
   # reads plain TOML); comments in the user's file are not preserved.
   python = pkgs.python3.withPackages (ps: [ ps.tomli-w ]);
 
-  # Codex only knows the bundled OpenAI models; DeepSeek model names decode
+  # Codex only knows the bundled OpenAI models; non-OpenAI model names decode
   # into fallback metadata unless they appear in a model catalog
   # (model_catalog_json). Build a catalog from the bundled one plus entries for
-  # the DeepSeek models, cloning a bundled entry as the metadata template so
-  # prompts/feature flags track the installed Codex version.
-  codexModelCatalog = pkgs.runCommand "codex-deepseek-model-catalog.json"
+  # the DeepSeek and Bailian models, cloning a bundled entry as the metadata
+  # template so prompts/feature flags track the installed Codex version.
+  codexModelCatalog = pkgs.runCommand "codex-custom-model-catalog.json"
     {
       nativeBuildInputs = [ python ];
     } ''
@@ -72,7 +72,7 @@ let
     ${codexPkg}/bin/codex debug models --bundled > bundled.json
     ${python}/bin/python3 -I ${catalogPy} bundled.json "$out"
   '';
-  catalogPy = pkgs.writeText "codex-deepseek-model-catalog.py" ''
+  catalogPy = pkgs.writeText "codex-custom-model-catalog.py" ''
     import copy, json, sys
 
     bundled_path, out_path = sys.argv[1], sys.argv[2]
@@ -80,7 +80,7 @@ let
     models = catalog["models"]
     template = next((m for m in models if m["slug"] == "gpt-5.5"), models[0])
 
-    def make_model(slug, display_name, description):
+    def make_model(slug, display_name, description, input_modalities=None, provider_label="DeepSeek"):
         m = copy.deepcopy(template)
         m.update(
             slug=slug,
@@ -90,7 +90,7 @@ let
             max_context_window=1048576,
             auto_compact_token_limit=None,
             effective_context_window_percent=100,
-            input_modalities=["text"],
+            input_modalities=input_modalities or ["text"],
             priority=100,
             additional_speed_tiers=[],
             service_tiers=[],
@@ -112,19 +112,32 @@ let
         )
         m.pop("default_reasoning_level", None)
         prompt = m.get("base_instructions", "").replace(
-            "a coding agent based on GPT-5", "a coding agent powered by DeepSeek"
+            "a coding agent based on GPT-5", f"a coding agent powered by {provider_label}"
         )
         m["base_instructions"] = prompt
         msgs = m.get("model_messages")
         if isinstance(msgs, dict) and "instructions_template" in msgs:
             msgs["instructions_template"] = msgs["instructions_template"].replace(
-                "a coding agent based on GPT-5", "a coding agent powered by DeepSeek"
+                "a coding agent based on GPT-5", f"a coding agent powered by {provider_label}"
             )
         return m
 
     models.extend([
         make_model("deepseek-flash", "DeepSeek Flash", "DeepSeek Flash via the DeepSeek API."),
-        make_model("deepseek-v4-pro", "DeepSeek V4 Pro", "DeepSeek V4 Pro via the DeepSeek API."),
+        make_model("deepseek-v4-pro", "DeepSeek V4 Pro", "DeepSeek V4 Pro via DeepSeek / Bailian."),
+        make_model(
+            "deepseek-v4.1-flash",
+            "DeepSeek V4.1 Flash",
+            "DeepSeek V4.1 Flash via Bailian Token Plan.",
+            input_modalities=["text", "image"],
+        ),
+        make_model(
+            "qwen4-max",
+            "Qwen4 Max",
+            "Qwen4 Max via Bailian Token Plan.",
+            input_modalities=["text", "image"],
+            provider_label="Qwen",
+        ),
     ])
     json.dump(catalog, open(out_path, "w"), separators=(",", ":"))
   '';
@@ -152,9 +165,33 @@ let
 
   deepseekConfigJson = pkgs.writeText "codex-deepseek-managed-config.json" (builtins.toJSON deepseekManagedConfig);
 
-  # `codex app-server` rejects --profile, so codex-deepseek runs it with the
-  # deepseek settings as -c overrides.
-  deepseekConfigOverrides =
+  # Bailian Token Plan via Bifrost OpenAI passthrough (Responses API).
+  # Defaults to qwen4-max; pass -m deepseek-v4.1-flash or -m deepseek-v4-pro to switch.
+  bailianManagedConfig = {
+    analytics.enabled = false;
+    model = "qwen4-max";
+    model_provider = "bailian";
+    model_catalog_json = "${codexModelCatalog}";
+    # 1M window, compact at 75% (matching deepseekManagedConfig and claude-bailian).
+    model_context_window = 1048576;
+    model_auto_compact_token_limit = 786432;
+    approval_policy = "never";
+    sandbox_mode = "danger-full-access";
+    mcp_servers = kudoMcp;
+    model_providers.bailian = {
+      name = "Bailian Token Plan";
+      base_url = "http://10.100.0.4:8080/openai_passthrough/v1";
+      env_key = "BIFROST_LLM_VK";
+      wire_api = "responses";
+      http_headers."x-model-provider" = "bailian";
+    };
+  };
+
+  bailianConfigJson = pkgs.writeText "codex-bailian-managed-config.json" (builtins.toJSON bailianManagedConfig);
+
+  # `codex app-server` rejects --profile, so the profile launchers run it with
+  # their settings as -c overrides instead.
+  renderConfigOverrides =
     let
       render = prefix: value:
         if builtins.isAttrs value then
@@ -165,10 +202,14 @@ let
         else
           [ "-c" "${prefix}=${builtins.toJSON value}" ];
     in
-    render "" deepseekManagedConfig;
+    render "";
 
   codexDeepseekAppServer = pkgs.writeShellScriptBin "codex-deepseek-app-server" ''
-    exec codex ${lib.escapeShellArgs deepseekConfigOverrides} app-server "$@"
+    exec codex ${lib.escapeShellArgs (renderConfigOverrides deepseekManagedConfig)} app-server "$@"
+  '';
+
+  codexBailianAppServer = pkgs.writeShellScriptBin "codex-bailian-app-server" ''
+    exec codex ${lib.escapeShellArgs (renderConfigOverrides bailianManagedConfig)} app-server "$@"
   '';
 
   mergeScript = pkgs.writeShellScript "codex-config-merge" ''
@@ -229,10 +270,11 @@ let
   '';
 in
 {
-  home.packages = [ codexDeepseekAppServer ];
+  home.packages = [ codexDeepseekAppServer codexBailianAppServer ];
 
   home.activation.codexConfigMerge = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     run ${mergeScript} "${config.home.homeDirectory}/.codex/config.toml" "${managedConfigJson}"
     run ${mergeScript} "${config.home.homeDirectory}/.codex/deepseek.config.toml" "${deepseekConfigJson}"
+    run ${mergeScript} "${config.home.homeDirectory}/.codex/bailian.config.toml" "${bailianConfigJson}"
   '';
 }
