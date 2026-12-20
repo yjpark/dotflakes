@@ -1,6 +1,7 @@
 # Basic zellij integration, kept small on purpose (a better session design is to come):
 # the pane title is "<project> <command>", each pane gets a random background tint, and
-# ct / cc / zz apply layouts. Tab names are left to zellij.
+# ct / cc / zz apply layouts. The tab name follows the shell's project on cd (minimal
+# stopgap until a plugin owns tab naming; only the focused tab is renamed).
 
 # Project name: git repo root basename, fallback to basename of PWD
 function zellij_project_name
@@ -48,6 +49,17 @@ function zellij_update_panename
         else
             nohup zellij action rename-pane "<$__zellij_cached_project>" >/dev/null 2>&1 &
         end
+    end
+end
+
+# Tab name: follow the shell's project on cd (minimal stopgap; renames the focused tab).
+function zellij_update_tabname
+    if set -q ZELLIJ
+        set -l name $__zellij_cached_project
+        if test "$PWD" = "$HOME"
+            set name "~"
+        end
+        zellij action rename-tab "$name" >/dev/null 2>&1
     end
 end
 
@@ -129,6 +141,7 @@ function zellij_update_on_pwd --on-variable PWD
     if set -q ZELLIJ
         set -g __zellij_cached_project (zellij_project_name)
         zellij_update_panename
+        zellij_update_tabname
     end
 end
 
@@ -150,5 +163,6 @@ end
 if set -q ZELLIJ
     set -g __zellij_cached_project (zellij_project_name)
     zellij_update_panename
+    zellij_update_tabname
     zellij_update_pane_color
 end
