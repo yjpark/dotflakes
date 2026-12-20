@@ -1,11 +1,13 @@
-# Seed Bifrost's config.json (admin auth, hands virtual key, Gmail MCP client)
-# and hand the virtual key to local harnesses.
+# Seed Bifrost's config.json (admin auth, virtual keys, LLM providers, Gmail MCP
+# client) and hand the virtual keys to local harnesses.
 #
 # Secrets live in secrets/bifrost.yaml. The host decrypts them into sops
 # templates and pushes the rendered config.json into the bifrost container;
 # the container's podman-bifrost service is restarted only when the config
-# changes. The virtual key is also installed for the host user and pushed into
-# yolo, where the bifrost-mcp shim reads it from ~/.config/bifrost/vk.env.
+# changes. Virtual keys are also installed for the host user and pushed into
+# yolo:
+#   ~/.config/bifrost/vk.env      — hands VK (Gmail MCP; read by bifrost-mcp)
+#   ~/.config/bifrost/llm-vk.env  — llm VK (LLM inference; read by dsh-bailian / dsh-web)
 { config, pkgs, ... }:
 let
   host = config.networking.hostName;
@@ -26,6 +28,40 @@ let
       mcp_server_auth_mode = "headers";
       enforce_auth_on_inference = true;
     };
+    providers = {
+      bailian = {
+        keys = [
+          {
+            name = "bailian-token-plan";
+            value = config.sops.placeholder."bifrost/bailian_api_key";
+            models = [
+              "qwen4-max"
+              "deepseek-v4-pro"
+              "deepseek-v4.1-flash"
+            ];
+            weight = 1.0;
+          }
+        ];
+        network_config = {
+          base_url = "https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode";
+        };
+        custom_provider_config = {
+          base_provider_type = "openai";
+          allowed_requests = {
+            list_models = true;
+            chat_completion = true;
+            chat_completion_stream = true;
+            passthrough = true;
+            passthrough_stream = true;
+          };
+        };
+        passthrough = {
+          allowed_routes = [
+            { path = "/v1/**"; }
+          ];
+        };
+      };
+    };
     governance = {
       auth_config = {
         admin_username = config.sops.placeholder."bifrost/admin_username";
@@ -43,6 +79,25 @@ let
             {
               mcp_client_name = "gmail";
               tools_to_execute = [ "*" ];
+            }
+          ];
+        }
+        {
+          id = "llm";
+          name = "llm";
+          description = "LLM inference (Bailian Token Plan)";
+          value = config.sops.placeholder."bifrost/llm_virtual_key";
+          is_active = true;
+          provider_configs = [
+            {
+              provider = "bailian";
+              weight = 1.0;
+              allowed_models = [
+                "qwen4-max"
+                "deepseek-v4-pro"
+                "deepseek-v4.1-flash"
+              ];
+              key_ids = [ "*" ];
             }
           ];
         }
@@ -254,6 +309,7 @@ let
       set -eu
       incus=${incus}
       vk_env="$1"
+      dest_name="''${2:-vk.env}"
 
       if ! $incus info yolo >/dev/null 2>&1; then
         exit 0
@@ -266,10 +322,10 @@ let
       $incus exec yolo -- chown 1000:100 /home/yj/.config/bifrost
       tmp=$(mktemp)
       trap 'rm -f "$tmp"' EXIT
-      if $incus exec yolo -- cat /home/yj/.config/bifrost/vk.env > "$tmp" 2>/dev/null && cmp -s "$tmp" "$vk_env"; then
+      if $incus exec yolo -- cat "/home/yj/.config/bifrost/$dest_name" > "$tmp" 2>/dev/null && cmp -s "$tmp" "$vk_env"; then
         exit 0
       fi
-      $incus file push --uid 1000 --gid 100 --mode 0400 "$vk_env" yolo/home/yj/.config/bifrost/vk.env
+      $incus file push --uid 1000 --gid 100 --mode 0400 "$vk_env" "yolo/home/yj/.config/bifrost/$dest_name"
     '';
   };
 in
@@ -279,12 +335,17 @@ in
   sops.secrets."bifrost/admin_username" = secret "admin_username";
   sops.secrets."bifrost/admin_password" = secret "admin_password";
   sops.secrets."bifrost/hands_virtual_key" = secret "hands_virtual_key";
+  sops.secrets."bifrost/llm_virtual_key" = secret "llm_virtual_key";
+  sops.secrets."bifrost/bailian_api_key" = secret "bailian_api_key";
   sops.secrets."bifrost/google_oauth_client_id" = secret "google_oauth_client_id";
   sops.secrets."bifrost/google_oauth_client_secret" = secret "google_oauth_client_secret";
 
   sops.templates."bifrost-config.json".content = builtins.toJSON bifrostConfig;
   sops.templates."bifrost-vk.env".content = ''
     BIFROST_VK=${config.sops.placeholder."bifrost/hands_virtual_key"}
+  '';
+  sops.templates."bifrost-llm-vk.env".content = ''
+    BIFROST_LLM_VK=${config.sops.placeholder."bifrost/llm_virtual_key"}
   '';
   sops.templates."bifrost-admin.env".content = ''
     BIFROST_ADMIN_USERNAME=${config.sops.placeholder."bifrost/admin_username"}
@@ -294,13 +355,14 @@ in
   environment.systemPackages = [ bifrostVerify ];
 
   systemd.services.bifrost-seed = {
-    description = "Seed Bifrost config.json and hands virtual key";
+    description = "Seed Bifrost config.json and virtual keys";
     after = [ "incus.service" "sops-install-secrets.service" "network-online.target" ];
     wants = [ "incus.service" "sops-install-secrets.service" "network-online.target" ];
     wantedBy = [ "multi-user.target" ];
     restartTriggers = [
       config.sops.templates."bifrost-config.json".content
       config.sops.templates."bifrost-vk.env".content
+      config.sops.templates."bifrost-llm-vk.env".content
       config.sops.templates."bifrost-admin.env".content
     ];
     startLimitIntervalSec = 0;
@@ -315,6 +377,7 @@ in
       incus=${incus}
       config_json=${config.sops.templates."bifrost-config.json".path}
       vk_env=${config.sops.templates."bifrost-vk.env".path}
+      llm_vk_env=${config.sops.templates."bifrost-llm-vk.env".path}
       admin_env=${config.sops.templates."bifrost-admin.env".path}
 
       # Host user copies (for local harnesses and bifrost-verify-mcp).
@@ -323,12 +386,14 @@ in
         if [ -n "$host_home" ]; then
           install -d -o yjpark -g users -m 0700 "$host_home/.config/bifrost"
           install -o yjpark -g users -m 0400 "$vk_env" "$host_home/.config/bifrost/vk.env"
+          install -o yjpark -g users -m 0400 "$llm_vk_env" "$host_home/.config/bifrost/llm-vk.env"
           install -o yjpark -g users -m 0400 "$admin_env" "$host_home/.config/bifrost/admin.env"
         fi
       fi
 
-      # Push the virtual key into yolo if that container is running.
-      ${pushYoloVk}/bin/bifrost-push-yolo-vk "$vk_env"
+      # Push the virtual keys into yolo if that container is running.
+      ${pushYoloVk}/bin/bifrost-push-yolo-vk "$vk_env" vk.env
+      ${pushYoloVk}/bin/bifrost-push-yolo-vk "$llm_vk_env" llm-vk.env
 
       if ! $incus info bifrost >/dev/null 2>&1; then
         echo "bifrost container not present; skipping config seed"
@@ -394,6 +459,7 @@ in
       PathChanged = [
         config.sops.templates."bifrost-config.json".path
         config.sops.templates."bifrost-vk.env".path
+        config.sops.templates."bifrost-llm-vk.env".path
         config.sops.templates."bifrost-admin.env".path
       ];
       Unit = "bifrost-seed.service";

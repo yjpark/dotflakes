@@ -40,6 +40,73 @@ let
             failOnStartupError: true
   '';
 
+  bailianProviderPatch = pkgs.writeText "dsh-bailian-provider.yml" ''
+    - insert:
+        - id: llm-pi-ai-bailian
+          name: '@deepseek-ai/dsh-llm-pi-ai/provider'
+          config:
+            provider: qwen-token-plan-individual-cn
+            displayName: Bailian Token Plan
+            apiKeyEnv: BIFROST_LLM_VK
+            baseURL: http://10.100.0.4:8080/openai_passthrough/v1
+            headers:
+              x-model-provider: bailian
+            models:
+              - id: deepseek-v4.1-flash
+              - id: qwen4-max
+              - id: deepseek-v4-pro
+  '';
+
+  bailianDefaultPatch = pkgs.writeText "dsh-bailian-default.yml" ''
+    - id: agent-default-model
+      config:
+        provider: qwen-token-plan-individual-cn
+        model: deepseek-v4.1-flash
+  '';
+
+  dshBailian = pkgs.writeShellScriptBin "dsh-bailian" ''
+    if [[ -z "''${BIFROST_LLM_VK:-}" && -r "$HOME/.config/bifrost/llm-vk.env" ]]; then
+      set -a
+      . "$HOME/.config/bifrost/llm-vk.env"
+      set +a
+    fi
+    if [[ "$#" -eq 0 ]]; then
+      exec ${dsh}/bin/dsh web \
+        --patch ${bailianProviderPatch} \
+        --patch ${bailianDefaultPatch}
+    fi
+    case "$1" in
+      plugin|-h|--help|-V|--version)
+        exec ${dsh}/bin/dsh "$@"
+        ;;
+      --profile)
+        if [[ "$#" -lt 2 ]]; then
+          exec ${dsh}/bin/dsh "$@"
+        fi
+        profile="$2"
+        shift 2
+        exec ${dsh}/bin/dsh --profile "$profile" \
+          --patch ${bailianProviderPatch} \
+          --patch ${bailianDefaultPatch} \
+          "$@"
+        ;;
+      -*)
+        exec ${dsh}/bin/dsh \
+          --patch ${bailianProviderPatch} \
+          --patch ${bailianDefaultPatch} \
+          "$@"
+        ;;
+      *)
+        profile="$1"
+        shift
+        exec ${dsh}/bin/dsh "$profile" \
+          --patch ${bailianProviderPatch} \
+          --patch ${bailianDefaultPatch} \
+          "$@"
+        ;;
+    esac
+  '';
+
   dshDeepseek = pkgs.writeShellScriptBin "dsh-deepseek" ''
     if [[ -z "''${HTTPS_PROXY:-}" && -r /etc/onecli-proxy-auth ]]; then
       . /etc/onecli-proxy-auth
@@ -82,7 +149,7 @@ let
   '';
 in
 {
-  home.packages = [ dshDeepseek dshPuppet dshWebUrl ];
+  home.packages = [ dshBailian dshDeepseek dshPuppet dshWebUrl ];
 
   systemd.user.services.dsh-web = {
     Unit.Description = "DeepSeek Harness Web UI";
@@ -91,11 +158,15 @@ in
         "${dshDeepseek}/bin/dsh-deepseek"
         "--profile web"
         "--patch ${webPatch}"
+        "--patch ${bailianProviderPatch}"
         "--no-open"
         "--host 10.100.0.100"
         "--port 3080"
         "--public-url https://dsh.edger.yjpark.org/"
         "--trusted-host dsh.edger.yjpark.org dsh.pc.yjpark.org yolo-3080.edger.yjpark.org yolo-3080.pc.yjpark.org 3080.yolo.incus"
+      ];
+      EnvironmentFile = [
+        "-${config.home.homeDirectory}/.config/bifrost/llm-vk.env"
       ];
       Environment = [
         "NODE_EXTRA_CA_CERTS=/var/lib/onecli/ca.crt"
