@@ -238,8 +238,8 @@ let
       argv = ''zellij-puppet --label codex-bailian codex-bailian --dangerously-bypass-approvals-and-sandbox --dangerously-bypass-hook-trust "$kudo-puppet-enter"'';
     }
     {
-      name = "dsh-deepseek";
-      argv = "zellij-puppet --label dsh-deepseek dsh-puppet";
+      name = "dsh-bailian";
+      argv = "zellij-puppet --label dsh-bailian dsh-puppet";
     }
   ];
   puppetsMarker = "// managed by home flakes: refreshed on switch; delete this line to keep your edits";

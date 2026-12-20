@@ -135,13 +135,17 @@ let
   '';
 
   dshPuppet = pkgs.writeShellScriptBin "dsh-puppet" ''
-    if [[ -z "''${HTTPS_PROXY:-}" && -r /etc/onecli-proxy-auth ]]; then
-      . /etc/onecli-proxy-auth
-      export HTTPS_PROXY HTTP_PROXY
+    if [[ -z "''${BIFROST_LLM_VK:-}" && -r "$HOME/.config/bifrost/llm-vk.env" ]]; then
+      set -a
+      . "$HOME/.config/bifrost/llm-vk.env"
+      set +a
     fi
-    export DEEPSEEK_API_KEY="onecli-managed"
+    if [[ -z "''${BIFROST_LLM_VK:-}" ]]; then
+      printf 'dsh-puppet: missing BIFROST_LLM_VK (and ~/.config/bifrost/llm-vk.env not readable)\n' >&2
+      exit 1
+    fi
     export DSH_PERMISSION_MODE="danger-full-access"
-    export DSH_PUPPET_DSH="${dsh}/bin/dsh"
+    export DSH_PUPPET_DSH="${dshBailian}/bin/dsh-bailian"
     export DSH_PUPPET_PATCH="${puppetPatch}"
     export DSH_PUPPET_KUDO_SHIM="${kudoShim}"
     export DSH_PUPPET_KUDO_MCP="${kudoMcp}"
