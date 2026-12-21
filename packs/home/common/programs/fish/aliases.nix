@@ -9,7 +9,7 @@
     set-proxy-verge = "set-proxy 127.0.0.1 1102";
     set-proxy-clash = "set-proxy 127.0.0.1 21102";
     set-proxy-mitm = "set-proxy 127.0.0.1 1111";
-    set-proxy-edger = "set-proxy edger.yjpark.zerotier 21102";
+    set-proxy-edger = "set-proxy edger.yjpark.headscale 21102";
     show-openai = "env | grep OPENAI";
     show-listen-tcp-ports = "ss -tlnp";
     show-listen-udp-ports = "ss -ulnp";
