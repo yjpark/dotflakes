@@ -1,6 +1,5 @@
-{pkgs, ...}: {
+{ pkgs, ... }: {
   home.packages = with pkgs; [
-    bitwarden-desktop
     microsoft-edge
     # rustdesk
     vlc
