@@ -18,11 +18,19 @@ if [[ "$(uname -s)" == "Darwin" ]]; then
     sudo /usr/libexec/PlistBuddy -c "Delete :EnvironmentVariables:$var" "$plist" 2>/dev/null || true
   done
   sudo launchctl bootout "system/$label" 2>/dev/null || true
-  for _ in $(seq 1 25); do
-    sudo launchctl print "system/$label" >/dev/null 2>&1 || break
-    sleep 0.2
+  err=""
+  bootstrapped=0
+  for _ in $(seq 1 10); do
+    if err=$(sudo launchctl bootstrap system "$plist" 2>&1); then
+      bootstrapped=1
+      break
+    fi
+    sleep 0.5
   done
-  sudo launchctl bootstrap system "$plist"
+  if [[ "$bootstrapped" -ne 1 ]]; then
+    echo "$err" >&2
+    exit 1
+  fi
   show-proxy_nix-daemon
   exit 0
 fi
