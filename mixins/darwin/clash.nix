@@ -50,7 +50,7 @@ let
       "    type: http"
       "    url: ${config.sops.placeholder.${secretName provider}}"
       "    interval: 3600"
-      "    path: ./${provider}.yaml"
+      "    path: ./providers/${provider}.yaml"
       "    health-check:"
       "      enable: true"
       "      interval: 600"
