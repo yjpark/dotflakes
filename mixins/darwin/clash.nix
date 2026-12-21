@@ -12,7 +12,6 @@ let
   stateDir = "/var/lib/mihomo";
 
   clashxPorts = {
-    mixed = 1100;
     socks = 1101;
     http = 1102;
     controller = 1109;
@@ -92,15 +91,14 @@ let
     "MATCH,Proxy"
   ];
 
-  mkClashConfig = { ports, allowLan, controllerHost, extraListeners ? "" }: ''
-    mixed-port: ${toString ports.mixed}
-    socks-port: ${toString ports.socks}
+  mkClashConfig = { ports, allowLan, controllerHost }: ''
+    ${lib.optionalString (ports ? mixed) "mixed-port: ${toString ports.mixed}\n"}socks-port: ${toString ports.socks}
     port: ${toString ports.http}
     allow-lan: ${if allowLan then "true" else "false"}
     mode: rule
     log-level: warning
     external-controller: ${controllerHost}:${toString ports.controller}
-    ${extraListeners}
+
     geodata-mode: true
     geo-auto-update: false
 
@@ -147,20 +145,6 @@ in
       ports = clashxPorts;
       allowLan = false;
       controllerHost = "127.0.0.1";
-      # ClashX Meta zeroes out top-level `port` and `socks-port` whenever
-      # `mixed-port` is set; declare explicit mihomo listeners so 1101 (socks)
-      # and 1102 (http/https) remain served alongside mixed 1100.
-      extraListeners = ''
-        listeners:
-          - name: socks-in
-            type: socks
-            port: ${toString clashxPorts.socks}
-            listen: 127.0.0.1
-          - name: http-in
-            type: http
-            port: ${toString clashxPorts.http}
-            listen: 127.0.0.1
-      '';
     };
   };
 
