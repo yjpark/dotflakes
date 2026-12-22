@@ -34,9 +34,37 @@ let
       mainProgram = "agy-powerline";
     };
   });
+
+  agyPuppet = pkgs.writeShellScriptBin "agy-puppet" ''
+    # Antigravity brings its own Google OAuth login and routes directly through
+    # host clash; strip OneCLI proxy vars so Google/Antigravity traffic never
+    # hits OneCLI.
+    unset HTTPS_PROXY HTTP_PROXY https_proxy http_proxy
+
+    # agy's startup folder-trust prompt checks exact paths in settings.json's
+    # trustedWorkspaces. Register $PWD (already constrained by puppets.styx cwds
+    # or KUDO_NODE_WORKTREE_ROOT) before launching so worktree:true spawns never
+    # block on the interactive trust dialog.
+    _settings="$HOME/.gemini/antigravity-cli/settings.json"
+    _pwd="$(${pkgs.coreutils}/bin/pwd -P)"
+    ${pkgs.coreutils}/bin/mkdir -p "$(${pkgs.coreutils}/bin/dirname "$_settings")"
+    if [ ! -f "$_settings" ]; then
+      printf '{}\n' > "$_settings"
+    fi
+    _tmp="$(${pkgs.coreutils}/bin/mktemp "$_settings.XXXXXX")"
+    if ${pkgs.jq}/bin/jq --arg p "$_pwd" \
+      '.trustedWorkspaces = (((.trustedWorkspaces // []) + [$p]) | unique)' \
+      "$_settings" > "$_tmp"; then
+      ${pkgs.coreutils}/bin/mv "$_tmp" "$_settings"
+    else
+      ${pkgs.coreutils}/bin/rm -f "$_tmp"
+    fi
+
+    exec agy "$@"
+  '';
 in
 {
-  home.packages = [ agy-powerline ];
+  home.packages = [ agy-powerline agyPuppet ];
 
   home.file.".agy-powerline/statusline.config.json" = {
     force = true;

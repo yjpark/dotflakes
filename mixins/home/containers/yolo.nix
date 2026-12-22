@@ -241,6 +241,10 @@ let
       name = "dsh-bailian";
       argv = "zellij-puppet --label dsh-bailian dsh-puppet";
     }
+    {
+      name = "agy-neon";
+      argv = "zellij-puppet --label agy-neon agy-puppet --model gemini-4-neon-high --dangerously-skip-permissions -i /kudo-puppet-enter";
+    }
   ];
   puppetsMarker = "// managed by home flakes: refreshed on switch; delete this line to keep your edits";
   puppetsStyx = pkgs.writeText "puppets.styx" ''
