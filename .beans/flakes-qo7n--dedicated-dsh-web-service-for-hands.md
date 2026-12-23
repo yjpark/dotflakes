@@ -1,11 +1,11 @@
 ---
 # flakes-qo7n
 title: Dedicated DSH web service for hands
-status: completed
+status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-23T13:47:23Z
-updated_at: 2026-12-23T13:59:38Z
+updated_at: 2026-12-23T14:01:16Z
 ---
 
 ## Goal
@@ -24,3 +24,6 @@ Run a dedicated dsh-web-hands service with the MCP servers from hands/servers.js
 - Added generated hands DSH MCP patch and authenticated non-flake input; Nix build, switch, and just check pass.
 - Live hands session list includes its own session and excludes the general test session; the model sees 25 mcp__bifrost__ Gmail tools.
 - Cloudflare reported 401 and VictoriaMetrics/VictoriaLogs fetch failures during optional startup; Bifrost loaded successfully.
+
+## Open
+- Public `dsh-hands.edger.yjpark.org` ingress is committed but still 404 until edger rebuilds and switches. From yolo, `ssh edger` does not resolve and 10.100.0.1 has no SSH route. Run `cd ~/.flakes && git pull --ff-only && mise run build-host && mise run _switch-host` on edger.
