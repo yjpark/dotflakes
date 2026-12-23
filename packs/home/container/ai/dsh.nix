@@ -9,6 +9,33 @@ let
   kudoShim = "${config.services.kudo-node.package}/bin/kudo-shim";
   kudoMcp = "${config.kudoMcp.wrapper}/bin/kudo-mcp";
 
+  # Mirror container-wide NO_PROXY list from packs/nixos/container/onecli-proxy.nix
+  # so user services (which do not inherit profile.d or full login env) bypass
+  # OneCLI for local/direct hosts.
+  noProxy = lib.concatStringsSep "," [
+    "localhost"
+    "127.0.0.1"
+    "::1"
+    # Bifrost MCP gateway on the incus bridge (direct HTTP, never via OneCLI).
+    "10.100.0.4"
+    "anthropic.com"
+    ".anthropic.com"
+    "claude.ai"
+    ".claude.ai"
+    "claude.com"
+    ".claude.com"
+    # The kimi CLI keeps its subscription OAuth login on the agent, and OneCLI
+    # refuses hosts it holds no credential for, so this container-wide list
+    # keeps every kimi host direct.
+    "kimi.com"
+    ".kimi.com"
+    # Antigravity also keeps its subscription login on the agent. Its Google
+    # OAuth and model traffic use the direct egress path through host clash.
+    "accounts.google.com"
+    "googleapis.com"
+    ".googleapis.com"
+  ];
+
   webPatch = pkgs.writeText "dsh-kudo-web.yml" ''
     - insert:
         - id: kudo-mcp
@@ -158,6 +185,11 @@ in
       Environment = [
         "NODE_EXTRA_CA_CERTS=/var/lib/onecli/ca.crt"
         "NODE_USE_ENV_PROXY=1"
+        "SSL_CERT_FILE=/var/lib/ingress/ca-bundle.crt"
+        "GIT_SSL_CAINFO=/var/lib/ingress/ca-bundle.crt"
+        "CARGO_HTTP_CAINFO=/var/lib/ingress/ca-bundle.crt"
+        "NO_PROXY=${noProxy}"
+        "no_proxy=${noProxy}"
       ];
       Restart = "on-failure";
       RestartSec = 5;
