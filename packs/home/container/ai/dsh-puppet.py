@@ -448,19 +448,43 @@ def main():
 
     try:
         mcp.initialize()
-        enabled = subprocess.run(
-            [kudo_shim, "puppet", "enable", "--role", "target", "--session", session_id],
-            check=True,
+
+        def target_fields():
+            status = subprocess.run(
+                [kudo_shim, "puppet", "status", "--session", session_id],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            return dict(
+                (key, value)
+                for key, separator, value in (
+                    line.partition("=") for line in status.stdout.splitlines()
+                )
+                if separator
+            )
+
+        status = subprocess.run(
+            [kudo_shim, "puppet", "status", "--session", session_id],
             capture_output=True,
             text=True,
         )
-        fields = dict(
-            (key, value)
-            for key, separator, value in (
-                line.partition("=") for line in enabled.stdout.splitlines()
+        if status.returncode != 0 or "role=target" not in status.stdout.splitlines():
+            subprocess.run(
+                [
+                    kudo_shim,
+                    "puppet",
+                    "enter",
+                    "--harness",
+                    "dsh",
+                    "--session",
+                    session_id,
+                ],
+                check=True,
+                capture_output=True,
+                text=True,
             )
-            if separator
-        )
+        fields = target_fields()
         code = fields["code"]
         nonce = fields["nonce"]
         print(f"puppet on. id: {session_id}  code: {code}", flush=True)
