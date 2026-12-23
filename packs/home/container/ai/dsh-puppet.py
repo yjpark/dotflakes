@@ -426,13 +426,18 @@ def main():
 
     kudo_shim = os.environ["DSH_PUPPET_KUDO_SHIM"]
     kudo_mcp = os.environ["DSH_PUPPET_KUDO_MCP"]
-    web_url = os.environ.get("DSH_PUPPET_WEB_URL", "http://10.100.0.100:3080")
+    cwd = os.getcwd()
+    default_web_url = (
+        "http://10.100.0.100:3081"
+        if os.path.realpath(cwd) == "/home/yj/agents/hands"
+        else "http://10.100.0.100:3080"
+    )
+    web_url = os.environ.get("DSH_PUPPET_WEB_URL", default_web_url)
     provider = os.environ.get("DSH_PUPPET_PROVIDER", "qwen-token-plan-individual-cn")
     model = os.environ.get("DSH_PUPPET_MODEL", "deepseek-v4.1-flash")
     permission_preset = os.environ.get("DSH_PUPPET_PERMISSION_PRESET", "danger-full-access")
     journalctl_bin = os.environ.get("DSH_PUPPET_JOURNALCTL", "journalctl")
 
-    cwd = os.getcwd()
     label = os.environ.get("KUDO_PUPPET_LABEL") or "dsh"
     short_id = session_id.removeprefix("dsh-")[:8]
     session_title = f"puppet · {label} · {os.path.basename(cwd)} ({short_id})"

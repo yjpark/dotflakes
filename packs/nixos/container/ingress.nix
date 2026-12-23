@@ -22,11 +22,11 @@ let
   # Host with the internal port route.
   dshRoute = ''
     @dsh {
-      vars_regexp dsh {http.request.host} ^3080\.${lib.escapeRegex domain}$
+      vars_regexp dsh {http.request.host} ^(3080|3081)\.${lib.escapeRegex domain}$
       header X-Forwarded-Host *
     }
     handle @dsh {
-      reverse_proxy localhost:3080 {
+      reverse_proxy localhost:{re.dsh.1} {
         header_up Host {http.request.header.X-Forwarded-Host}
         header_down -X-Frame-Options
         header_down -Content-Security-Policy

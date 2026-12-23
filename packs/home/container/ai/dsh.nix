@@ -24,6 +24,10 @@ let
             failOnStartupError: true
   '';
 
+  handsPatch = pkgs.writeText "dsh-hands-web.yml" (
+    builtins.readFile (flake.inputs.hands + "/.dsh/hands-web.patch.yml")
+  );
+
   bailianProviderPatch = pkgs.writeText "dsh-bailian-provider.yml" ''
     - insert:
         - id: llm-pi-ai-bailian
@@ -103,19 +107,23 @@ let
     exec ${dsh}/bin/dsh "$@"
   '';
 
-  dshWebUrl = pkgs.writeShellScriptBin "dsh-web-url" ''
+  dshWebUrls = pkgs.writeShellScriptBin "dsh-web-urls" ''
     host="''${1:-edger}"
     if [[ "$host" != "edger" && "$host" != "pc" ]]; then
-      printf 'usage: dsh-web-url [edger|pc]\n' >&2
+      printf 'usage: dsh-web-urls [edger|pc]\n' >&2
       exit 2
     fi
-    entry="$(${pkgs.systemd}/bin/journalctl --user-unit dsh-web.service --grep '^dsh web: https://' -n 1 --no-pager --output=cat)"
-    if [[ "$entry" != "dsh web: "* ]]; then
-      printf 'dsh-web has not published a launch URL\n' >&2
-      exit 1
-    fi
-    url="''${entry#dsh web: }"
-    printf '%s\n' "''${url/dsh.edger.yjpark.org/dsh.$host.yjpark.org}"
+    for unit in dsh-web.service dsh-web-hands.service; do
+      entry="$(${pkgs.systemd}/bin/journalctl --user-unit "$unit" --grep '^dsh web: https://' -n 1 --no-pager --output=cat)"
+      if [[ "$entry" != "dsh web: "* ]]; then
+        printf '%s has not published a launch URL\n' "$unit" >&2
+        exit 1
+      fi
+      url="''${entry#dsh web: }"
+      url="''${url/dsh.edger.yjpark.org/dsh.$host.yjpark.org}"
+      url="''${url/dsh-hands.edger.yjpark.org/dsh-hands.$host.yjpark.org}"
+      printf '%s: %s\n' "$unit" "$url"
+    done
   '';
 
   dshPuppet = pkgs.writeShellScriptBin "dsh-puppet" ''
@@ -130,7 +138,7 @@ let
   '';
 in
 {
-  home.packages = [ dshBailian dshDeepseek dshPuppet dshWebUrl ];
+  home.packages = [ dshBailian dshDeepseek dshPuppet dshWebUrls ];
 
   systemd.user.services.dsh-web = {
     Unit.Description = "DeepSeek Harness Web UI";
@@ -152,6 +160,36 @@ in
       Environment = [
         "NODE_EXTRA_CA_CERTS=/var/lib/onecli/ca.crt"
         "NODE_USE_ENV_PROXY=1"
+      ];
+      Restart = "on-failure";
+      RestartSec = 5;
+    };
+    Install.WantedBy = [ "default.target" ];
+  };
+
+  systemd.user.services.dsh-web-hands = {
+    Unit.Description = "DeepSeek Harness Web UI for hands";
+    Service = {
+      ExecStart = lib.concatStringsSep " " [
+        "${dshDeepseek}/bin/dsh-deepseek"
+        "--profile web"
+        "--patch ${webPatch}"
+        "--patch ${handsPatch}"
+        "--patch ${bailianProviderPatch}"
+        "--no-open"
+        "--host 10.100.0.100"
+        "--port 3081"
+        "--public-url https://dsh-hands.edger.yjpark.org/"
+        "--trusted-host dsh-hands.edger.yjpark.org dsh-hands.pc.yjpark.org yolo-3081.edger.yjpark.org yolo-3081.pc.yjpark.org 3081.yolo.incus"
+      ];
+      EnvironmentFile = [
+        "-${config.home.homeDirectory}/.config/bifrost/llm-vk.env"
+      ];
+      Environment = [
+        "DSH_HOME=%h/.local/share/dsh-hands"
+        "NODE_EXTRA_CA_CERTS=/var/lib/onecli/ca.crt"
+        "NODE_USE_ENV_PROXY=1"
+        "PATH=${config.home.profileDirectory}/bin:/run/current-system/sw/bin:/usr/bin:/bin"
       ];
       Restart = "on-failure";
       RestartSec = 5;

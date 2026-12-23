@@ -416,6 +416,22 @@
         "type": "github"
       }
     },
+    "hands": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798033908,
+        "narHash": "sha256-D+q6104FcLrdoIWy4eL8y7rtNa0+O0tYUOgZyBWtdJY=",
+        "ref": "refs/heads/main",
+        "rev": "1b5fa40bc66477b2674fab3106b57dc189042d4e",
+        "revCount": 3,
+        "type": "git",
+        "url": "https://github.com/yjpark/hands.git"
+      },
+      "original": {
+        "type": "git",
+        "url": "https://github.com/yjpark/hands.git"
+      }
+    },
     "home-manager": {
       "inputs": {
         "nixpkgs": [
@@ -985,6 +1001,7 @@
         "cloudflared-nixpkgs": "cloudflared-nixpkgs",
         "disko": "disko",
         "flake-parts": "flake-parts",
+        "hands": "hands",
         "home-manager": "home-manager",
         "hub": "hub",
         "jig": "jig_2",

@@ -202,6 +202,11 @@ in
     group = "Agents";
     upstream = "10.100.0.100:3080";
   };
+  ingress.services.dsh-hands = {
+    title = "DeepSeek Harness Hands";
+    group = "Agents";
+    upstream = "10.100.0.100:3081";
+  };
 
   # dnsmasq on port 5354 for *.incus wildcard DNS resolution.
   # Uses address rules with static IPs — dnsmasq's cname requires the target
