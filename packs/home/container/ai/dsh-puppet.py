@@ -407,7 +407,16 @@ def puppet_state(kudo_shim, session_id, controller, seq=None):
     cmd = [kudo_shim, "puppet", "state", "--session", session_id, "--controller", controller]
     if seq is not None:
         cmd.extend(["--seq", str(seq)])
-    subprocess.run(cmd, check=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL)
+    try:
+        subprocess.run(
+            cmd,
+            check=True,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            timeout=15,
+        )
+    except subprocess.TimeoutExpired:
+        print(f"puppet state timed out after 15s (seq={seq}); continuing", file=sys.stderr, flush=True)
 
 
 def main():
