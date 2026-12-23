@@ -21,7 +21,7 @@ Run a dedicated dsh-web-hands service with the MCP servers from hands/servers.js
 ## Result
 - Added dsh-web-hands on 3081 with DSH_HOME=/home/yj/.local/share/dsh-hands and public host hands.edger.yjpark.org; general remains on 3080 under /home/yj/.dsh.
 - dsh-puppet selects 3081 for hands and reads that unit's launch token; dsh-web-urls prints both tokened URLs with optional edger/pc host selection.
-- Added generated hands DSH MCP patch and authenticated non-flake input; Nix build, switch, and just check pass.
+- Added generated hands DSH MCP patch; flakes passes its runtime path and has no dependency on the private hands repo. Nix build, switch, and just check pass.
 - Live hands session list includes its own session and excludes the general test session; the model sees 25 mcp__bifrost__ Gmail tools.
 - Added hands_bailian puppet variant pinned to the hands web service; a real spawn paired in 0.82 s and released cleanly.
 - Cloudflare reported 401 and VictoriaMetrics/VictoriaLogs fetch failures during optional startup; Bifrost loaded successfully.

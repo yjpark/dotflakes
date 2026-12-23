@@ -24,9 +24,7 @@ let
             failOnStartupError: true
   '';
 
-  handsPatch = pkgs.writeText "dsh-hands-web.yml" (
-    builtins.readFile (flake.inputs.hands + "/.dsh/hands-web.patch.yml")
-  );
+  handsPatch = "${config.home.homeDirectory}/agents/hands/.dsh/hands-web.patch.yml";
 
   bailianProviderPatch = pkgs.writeText "dsh-bailian-provider.yml" ''
     - insert:
