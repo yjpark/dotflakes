@@ -262,6 +262,10 @@ let
       argv = "zellij-puppet --label dsh-bailian --harness dsh dsh-puppet";
     }
     {
+      name = "hands_bailian";
+      argv = "zellij-puppet --label hands_bailian --harness dsh ${pkgs.coreutils}/bin/env DSH_PUPPET_WEB_URL=http://10.100.0.100:3081 dsh-puppet";
+    }
+    {
       name = "agy-neon";
       argv = "zellij-puppet --label agy-neon --harness agy agy-puppet --model gemini-4-neon-high --dangerously-skip-permissions -i /kudo-puppet-enter";
     }
