@@ -615,11 +615,11 @@
         "nixpkgs-dioxus074": "nixpkgs-dioxus074"
       },
       "locked": {
-        "lastModified": 1798030150,
-        "narHash": "sha256-u6jVSh4ucxaabPk1JIz/1b9454tpHJ19VNoFsbZdlMs=",
+        "lastModified": 1798030735,
+        "narHash": "sha256-WmmK5QvGysNO+kMQay0bhOVhwRVLySUU8094DyvHTOc=",
         "owner": "edger-dev",
         "repo": "kudo",
-        "rev": "6da06e41b5f67fb74e41023ea0b5be9e8bcd9dda",
+        "rev": "08270b89e36d8db6e118d4a583f3b4f1260886e9",
         "type": "github"
       },
       "original": {
