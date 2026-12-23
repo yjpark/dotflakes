@@ -123,6 +123,18 @@ let
     session_serialization false
   '';
 
+  puppetRunner = pkgs.writeShellScript "kudo-puppet-run" ''
+    harness="$1"
+    shift
+    if [ -z "''${KUDO_SESSION_ID:-}" ]; then
+      KUDO_SESSION_ID="$(${pkgs.coreutils}/bin/cat /proc/sys/kernel/random/uuid)"
+    fi
+    export KUDO_SESSION_ID
+    export KUDO_AGENT_HARNESS="$harness"
+    ${config.services.kudo-node.package}/bin/kudo-shim puppet enter --session "$KUDO_SESSION_ID" --harness "$harness" || exit 1
+    exec "$@"
+  '';
+
   # Attachable zellij wrapper for puppet jobs (`zellij-puppet [--label <variant>] <harness argv...>`).
   # Bare zellij daemonizes its server (own pgid/sid, ppid 1), so killing the job
   # leaves the server and agent running. This wrapper names each session uniquely,
@@ -137,13 +149,20 @@ let
       shift 2
     fi
 
+    harness="unknown"
+    if [ "$#" -ge 2 ] && [ "$1" = "--harness" ]; then
+      harness="$2"
+      shift 2
+    fi
+
     if [ "$#" -lt 1 ]; then
-      printf 'usage: zellij-puppet [--label <variant>] <command> [args...]\n' >&2
+      printf 'usage: zellij-puppet [--label <variant>] --harness <name> <command> [args...]\n' >&2
       exit 2
     fi
 
+    export KUDO_PUPPET_CONFIG="zellij-puppet --label $label --harness $harness $*"
     if [ ! -x "${pkgs.zellij}/bin/zellij" ] || [ ! -t 0 ] || [ ! -t 1 ]; then
-      exec "$@"
+      exec ${puppetRunner} "$harness" "$@"
     fi
 
     dir_raw="$(${pkgs.coreutils}/bin/basename "$PWD")"
@@ -185,7 +204,7 @@ let
       ${pkgs.jq}/bin/jq -Rn --arg s "$1" '$s'
     }
 
-    cmd_q="$(kdl_quote "$1")"
+    cmd_q="$(kdl_quote ${puppetRunner})"
     cwd_q="$(kdl_quote "$PWD")"
     shift
 
@@ -194,6 +213,7 @@ let
       printf '    pane command=%s cwd=%s close_on_exit=true {\n' "$cmd_q" "$cwd_q"
       if [ "$#" -gt 0 ]; then
         printf '        args'
+        printf ' %s' "$(kdl_quote "$harness")"
         for arg in "$@"; do
           printf ' %s' "$(kdl_quote "$arg")"
         done
@@ -215,35 +235,35 @@ let
   puppetVariants = [
     {
       name = "claude-deepseek";
-      argv = "zellij-puppet --label claude-deepseek claude-deepseek --dangerously-skip-permissions --settings ${claudePuppetHooksPath} /kudo-puppet-enter";
+      argv = "zellij-puppet --label claude-deepseek --harness claude claude-deepseek --dangerously-skip-permissions --settings ${claudePuppetHooksPath} /kudo-puppet-enter";
     }
     {
       name = "claude-bailian";
-      argv = "zellij-puppet --label claude-bailian claude-bailian --dangerously-skip-permissions --settings ${claudePuppetHooksPath} /kudo-puppet-enter";
+      argv = "zellij-puppet --label claude-bailian --harness claude claude-bailian --dangerously-skip-permissions --settings ${claudePuppetHooksPath} /kudo-puppet-enter";
     }
     {
       name = "codex";
       # A spawned session cannot answer Codex's one-time hook-trust prompt, and
       # the puppet wake is a Stop hook.
-      argv = ''zellij-puppet --label codex codex --dangerously-bypass-approvals-and-sandbox --dangerously-bypass-hook-trust "$kudo-puppet-enter"'';
+      argv = ''zellij-puppet --label codex --harness codex codex --dangerously-bypass-approvals-and-sandbox --dangerously-bypass-hook-trust "$kudo-puppet-enter"'';
     }
     {
       name = "codex-deepseek";
       # Same as codex, through the DeepSeek profile + OneCLI placeholder key.
-      argv = ''zellij-puppet --label codex-deepseek codex-deepseek --dangerously-bypass-approvals-and-sandbox --dangerously-bypass-hook-trust "$kudo-puppet-enter"'';
+      argv = ''zellij-puppet --label codex-deepseek --harness codex codex-deepseek --dangerously-bypass-approvals-and-sandbox --dangerously-bypass-hook-trust "$kudo-puppet-enter"'';
     }
     {
       name = "codex-bailian";
       # Same as codex, through the Bailian profile + Bifrost llm virtual key.
-      argv = ''zellij-puppet --label codex-bailian codex-bailian --dangerously-bypass-approvals-and-sandbox --dangerously-bypass-hook-trust "$kudo-puppet-enter"'';
+      argv = ''zellij-puppet --label codex-bailian --harness codex codex-bailian --dangerously-bypass-approvals-and-sandbox --dangerously-bypass-hook-trust "$kudo-puppet-enter"'';
     }
     {
       name = "dsh-bailian";
-      argv = "zellij-puppet --label dsh-bailian dsh-puppet";
+      argv = "zellij-puppet --label dsh-bailian --harness dsh dsh-puppet";
     }
     {
       name = "agy-neon";
-      argv = "zellij-puppet --label agy-neon agy-puppet --model gemini-4-neon-high --dangerously-skip-permissions -i /kudo-puppet-enter";
+      argv = "zellij-puppet --label agy-neon --harness agy agy-puppet --model gemini-4-neon-high --dangerously-skip-permissions -i /kudo-puppet-enter";
     }
   ];
   puppetsMarker = "// managed by home flakes: refreshed on switch; delete this line to keep your edits";
