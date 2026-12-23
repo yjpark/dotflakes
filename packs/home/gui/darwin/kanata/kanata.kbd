@@ -173,7 +173,10 @@
 ;;                   opening a second copy.
 ;; ---------------------------------------------------------------------------
 (defalias
-  finder   (cmd /usr/local/bin/kanata-open -b com.apple.finder)
+  finder      (cmd /usr/local/bin/kanata-open -b com.apple.finder)
+  antigravity (cmd /usr/local/bin/kanata-open -hm Antigravity)
+  gemini      (cmd /usr/local/bin/kanata-open -hm Gemini)
+  bilibili    (cmd /usr/local/bin/kanata-open -b com.bilibili.bilibiliPC)
   obsidian (cmd /usr/local/bin/kanata-open -hm Obsidian)
   zed      (cmd /usr/local/bin/kanata-open -hm Zed)
   safari   (cmd /usr/local/bin/kanata-open -b com.apple.Safari)
@@ -207,17 +210,20 @@
 ;;                            physical (dvorak)
 ;; ---------------------------------------------------------------------------
 (defalias
-  sw-grv (switch ($ca) @wezterm  break () grv break)  ;; `   (`)  WezTerm
-  sw-a   (switch ($ca) @finder   break () a   break)  ;; a   (a)  Finder
-  sw-s   (switch ($ca) @obsidian break () s   break)  ;; s   (o)  Obsidian
-  sw-d   (switch ($ca) @zed      break () d   break)  ;; d   (e)  Zed
-  sw-u   (switch ($ca) @safari   break () u   break)  ;; u   (g)  Safari
-  sw-i   (switch ($ca) @ccjump   break () i   break)  ;; i   (c)  Claude Code session chooser
-  sw-k   (switch ($ca) @kitty    break () k   break)  ;; k   (t)  kitty
-  sw-m   (switch ($ca) @chrome   break () m   break)  ;; m   (m)  Google Chrome
-  sw-sl  (switch ($ca) @zoom     break () /   break)  ;; /   (z)  zoom.us
-  sw-scl (switch ($ca) @slack    break () ;   break)  ;; ;   (s)  Slack
-  sw-r   (switch ($ca) @alacritty break () r  break)  ;; r   (p)  Alacritty (personal)
+  sw-grv (switch ($ca) @wezterm     break () grv break)  ;; `   (`)  WezTerm
+  sw-a   (switch ($ca) @antigravity break () a   break)  ;; a   (a)  Antigravity
+  sw-s   (switch ($ca) @obsidian    break () s   break)  ;; s   (o)  Obsidian
+  sw-d   (switch ($ca) @zed         break () d   break)  ;; d   (e)  Zed
+  sw-f   (switch ($ca) @bilibili    break () f   break)  ;; f   (u)  哔哩哔哩
+  sw-y   (switch ($ca) @finder      break () y   break)  ;; y   (f)  Finder
+  sw-u   (switch ($ca) @safari      break () u   break)  ;; u   (g)  Safari
+  sw-i   (switch ($ca) @ccjump      break () i   break)  ;; i   (c)  Claude Code session chooser
+  sw-k   (switch ($ca) @kitty       break () k   break)  ;; k   (t)  kitty
+  sw-l   (switch ($ca) @gemini      break () l   break)  ;; l   (n)  Gemini
+  sw-m   (switch ($ca) @chrome      break () m   break)  ;; m   (m)  Google Chrome
+  sw-sl  (switch ($ca) @zoom        break () /   break)  ;; /   (z)  zoom.us
+  sw-scl (switch ($ca) @slack       break () ;   break)  ;; ;   (s)  Slack
+  sw-r   (switch ($ca) @alacritty   break () r   break)  ;; r   (p)  Alacritty (personal)
 
   ;; h shares a key: shift+ctrl+alt is dark mode, so $sca must be tested before $ca.
   sw-h   (switch ($sca) @darkmode break ($ca) @claude break () h break)   ;; h   (d)  Claude Desktop; dark mode on shift+ctrl+alt
@@ -269,7 +275,7 @@
   ;; passed through unchanged; here only so $sca can see them (see defvar)
   lsft    rsft
   ;; quick switcher, dark mode, config reload
-  grv     a      s      d      u      i      k      m      /      ;      r       h      o
+  grv     a      s      d      f      y      u      i      k      l      m      /      ;      r       h      o
   ;; fn row — f6 omitted on purpose (see the fn-row aliases above)
   f1      f2     f3     f4     f5     f7     f8     f9     f10    f11    f12
 )
@@ -277,7 +283,7 @@
 (deflayer base
   rctl    caps   caps   lmet   rmet   lalt   ralt
   lsft    rsft
-  @sw-grv @sw-a  @sw-s  @sw-d  @sw-u  @sw-i  @sw-k  @sw-m  @sw-sl @sw-scl @sw-r @sw-h  @sw-o
+  @sw-grv @sw-a  @sw-s  @sw-d  @sw-f  @sw-y  @sw-u  @sw-i  @sw-k  @sw-l  @sw-m  @sw-sl @sw-scl @sw-r @sw-h  @sw-o
   @fn1    @fn2   @fn3   @fn4   @fn5   @fn7   @fn8   @fn9   @fn10  @fn11  @fn12
 )
 
