@@ -124,6 +124,10 @@ let
   '';
 
   puppetRunner = pkgs.writeShellScript "kudo-puppet-run" ''
+    if [ "$#" -lt 1 ]; then
+      printf 'kudo-puppet-run needs a harness and command\n' >&2
+      exit 2
+    fi
     harness="$1"
     shift
     if [ -z "''${KUDO_SESSION_ID:-}" ]; then
@@ -211,14 +215,11 @@ let
     {
       printf 'layout {\n'
       printf '    pane command=%s cwd=%s close_on_exit=true {\n' "$cmd_q" "$cwd_q"
-      if [ "$#" -gt 0 ]; then
-        printf '        args'
-        printf ' %s' "$(kdl_quote "$harness")"
-        for arg in "$@"; do
-          printf ' %s' "$(kdl_quote "$arg")"
-        done
-        printf '\n'
-      fi
+      printf '        args %s' "$(kdl_quote "$harness")"
+      for arg in "$@"; do
+        printf ' %s' "$(kdl_quote "$arg")"
+      done
+      printf '\n'
       printf '    }\n'
       printf '}\n'
     } > "$LAYOUT"
