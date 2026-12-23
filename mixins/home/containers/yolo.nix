@@ -210,7 +210,6 @@ let
 
     cmd_q="$(kdl_quote ${puppetRunner})"
     cwd_q="$(kdl_quote "$PWD")"
-    shift
 
     {
       printf 'layout {\n'
