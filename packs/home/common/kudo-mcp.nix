@@ -62,8 +62,11 @@ let
     '';
   };
 
-  # kudo's harness-neutral skills, linked into Antigravity's global skills root.
-  # Auto-discovered from the kudo flake (same set as the Claude Code install).
+  # kudo's harness-neutral skills, linked into Antigravity's and Kimi Code's
+  # global skills roots. Auto-discovered from the kudo flake (same set as the
+  # Claude Code install). Linking into ~/.kimi-code/skills also ensures Kimi
+  # loads upstream kudo-puppet-enter before falling back to ~/.agents/skills,
+  # where Codex stages its Stop-hook override.
   kudoSkillsDir = flake.inputs.kudo + "/.claude/skills";
   kudoSkills = lib.attrNames (
     lib.filterAttrs (_: type: type == "directory") (builtins.readDir kudoSkillsDir)
@@ -103,14 +106,23 @@ in
     home.packages = [ cfg.package kudo-mcp ];
 
     home.file = (builtins.listToAttrs
-      (map
-        (name: {
-          name = ".gemini/config/skills/${name}";
-          value = {
-            source = kudoSkillsDir + "/${name}";
-            recursive = true;
-          };
-        })
+      (lib.concatMap
+        (name: [
+          {
+            name = ".gemini/config/skills/${name}";
+            value = {
+              source = kudoSkillsDir + "/${name}";
+              recursive = true;
+            };
+          }
+          {
+            name = ".kimi-code/skills/${name}";
+            value = {
+              source = kudoSkillsDir + "/${name}";
+              recursive = true;
+            };
+          }
+        ])
         kudoSkills)) // {
       ".gemini/config/mcp_config.json" = {
         force = true;

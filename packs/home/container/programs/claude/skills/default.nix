@@ -20,7 +20,9 @@ let
   );
 
   # Codex gets the same skills as Claude Code. kudo-puppet-enter has a Codex
-  # edition below, so it is selected explicitly instead.
+  # edition below, so it is selected explicitly instead. (Kimi Code also reads
+  # ~/.agents/skills as a fallback, so packs/home/common/kudo-mcp.nix links
+  # upstream kudo skills into ~/.kimi-code/skills where Kimi checks first.)
   codexDirs = lib.filter (n: n != "kudo-puppet-enter") presentKudoSkills;
 
   codexSkillNames = lib.unique (dirs ++ codexDirs ++ [ "kudo-puppet-enter" ]);
