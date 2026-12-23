@@ -117,6 +117,12 @@ class DshWebClient:
     def __init__(self, base_url, journalctl_bin):
         self.base_url = base_url.rstrip("/")
         self.journalctl_bin = journalctl_bin
+        default_unit = (
+            "dsh-web-hands.service"
+            if urllib.parse.urlparse(base_url).port == 3081
+            else "dsh-web.service"
+        )
+        self.journal_unit = os.environ.get("DSH_PUPPET_WEB_UNIT", default_unit)
         self.cookie = None
         self._no_redirect_opener = urllib.request.build_opener(NoRedirect())
 
@@ -125,7 +131,7 @@ class DshWebClient:
             [
                 self.journalctl_bin,
                 "--user-unit",
-                "dsh-web.service",
+                self.journal_unit,
                 "--grep",
                 "^dsh web: https://",
                 "-n",
