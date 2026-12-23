@@ -354,7 +354,8 @@ let
         echo
         echo "Grant BOTH, for /usr/local/bin/kanata, in System Settings > Privacy & Security:"
         echo "  - Input Monitoring"
-        echo "  - Accessibility"
+        echo "  - Accessibility (called 'Device Control and Data Access' on macOS 27+)"
+        echo "    (open \"x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility\")"
         ;;
 
       install-bin)
@@ -376,7 +377,8 @@ let
         if [ -n "$kanata_changed" ]; then
           echo
           echo "!! $DEST_BIN changed, so its existing grants no longer apply. In"
-          echo "   System Settings > Privacy & Security > Input Monitoring AND Accessibility:"
+          echo "   System Settings > Privacy & Security > Input Monitoring AND"
+          echo "   Accessibility ('Device Control and Data Access' on macOS 27+):"
           echo "   REMOVE kanata (-), re-add $DEST_BIN (+), then: kanata-ctl restart"
           echo "   (toggling it off/on is not enough)"
         fi
