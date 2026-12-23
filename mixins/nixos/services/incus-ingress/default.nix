@@ -202,7 +202,7 @@ in
     group = "Agents";
     upstream = "10.100.0.100:3080";
   };
-  ingress.services.dsh-hands = {
+  ingress.services.hands = {
     title = "DeepSeek Harness Hands";
     group = "Agents";
     upstream = "10.100.0.100:3081";

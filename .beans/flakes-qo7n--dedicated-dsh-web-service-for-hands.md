@@ -19,7 +19,7 @@ Run a dedicated dsh-web-hands service with the MCP servers from hands/servers.js
 - Nix build and generator checks pass; live services show separate storage and hands MCP tools.
 
 ## Result
-- Added dsh-web-hands on 3081 with DSH_HOME=/home/yj/.local/share/dsh-hands and public host dsh-hands.edger.yjpark.org; general remains on 3080 under /home/yj/.dsh.
+- Added dsh-web-hands on 3081 with DSH_HOME=/home/yj/.local/share/dsh-hands and public host hands.edger.yjpark.org; general remains on 3080 under /home/yj/.dsh.
 - dsh-puppet selects 3081 for hands and reads that unit's launch token; dsh-web-urls prints both tokened URLs with optional edger/pc host selection.
 - Added generated hands DSH MCP patch and authenticated non-flake input; Nix build, switch, and just check pass.
 - Live hands session list includes its own session and excludes the general test session; the model sees 25 mcp__bifrost__ Gmail tools.
@@ -27,4 +27,4 @@ Run a dedicated dsh-web-hands service with the MCP servers from hands/servers.js
 - Cloudflare reported 401 and VictoriaMetrics/VictoriaLogs fetch failures during optional startup; Bifrost loaded successfully.
 
 ## Open
-- Public `dsh-hands.edger.yjpark.org` ingress is committed but still 404 until edger rebuilds and switches. From yolo, `ssh edger` does not resolve and 10.100.0.1 has no SSH route. Run `cd ~/.flakes && git pull --ff-only && mise run build-host && mise run _switch-host` on edger.
+- Public `hands.edger.yjpark.org` ingress is committed but still 404 until edger rebuilds and switches. From yolo, `ssh edger` does not resolve and 10.100.0.1 has no SSH route. Run `cd ~/.flakes && git pull --ff-only && mise run build-host && mise run _switch-host` on edger.

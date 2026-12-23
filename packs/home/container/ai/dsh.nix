@@ -121,7 +121,7 @@ let
       fi
       url="''${entry#dsh web: }"
       url="''${url/dsh.edger.yjpark.org/dsh.$host.yjpark.org}"
-      url="''${url/dsh-hands.edger.yjpark.org/dsh-hands.$host.yjpark.org}"
+      url="''${url/hands.edger.yjpark.org/hands.$host.yjpark.org}"
       printf '%s: %s\n' "$unit" "$url"
     done
   '';
@@ -179,8 +179,8 @@ in
         "--no-open"
         "--host 10.100.0.100"
         "--port 3081"
-        "--public-url https://dsh-hands.edger.yjpark.org/"
-        "--trusted-host dsh-hands.edger.yjpark.org dsh-hands.pc.yjpark.org yolo-3081.edger.yjpark.org yolo-3081.pc.yjpark.org 3081.yolo.incus"
+        "--public-url https://hands.edger.yjpark.org/"
+        "--trusted-host hands.edger.yjpark.org hands.pc.yjpark.org yolo-3081.edger.yjpark.org yolo-3081.pc.yjpark.org 3081.yolo.incus"
       ];
       EnvironmentFile = [
         "-${config.home.homeDirectory}/.config/bifrost/llm-vk.env"
