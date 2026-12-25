@@ -43,6 +43,8 @@ let
 
   embedded = lib.filterAttrs (_: s: s.upstream != null) cfg.services;
 
+  joinOptional = cond: text: if cond then text else "";
+
   # What the hub page renders. Generated at build time; the page fetches the
   # containers' live ports from the API separately.
   links = {
@@ -86,6 +88,8 @@ let
       @svc-${name} host ${name}.${zone}
       handle @svc-${name} {
         reverse_proxy ${s.upstream} {
+          ${joinOptional (s.hostHeader != null) "header_up Host ${s.hostHeader}"}
+          ${joinOptional (s.flushInterval != null) "flush_interval ${toString s.flushInterval}"}
           ${stripFrameHeaders}
         }
       }
@@ -206,6 +210,13 @@ in
     title = "DeepSeek Harness Hands";
     group = "Agents";
     upstream = "10.100.0.100:3081";
+  };
+  ingress.services.kudo = {
+    title = "Kudo Console";
+    group = "Agents";
+    upstream = "10.100.0.100:80";
+    hostHeader = "8080.yolo.incus";
+    flushInterval = -1;
   };
 
   # dnsmasq on port 5354 for *.incus wildcard DNS resolution.

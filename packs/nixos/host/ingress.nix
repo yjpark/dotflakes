@@ -41,6 +41,16 @@ let
         default = null;
         description = "Short hint shown under the title.";
       };
+      hostHeader = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = null;
+        description = "Optional upstream Host header override (`header_up Host`).";
+      };
+      flushInterval = lib.mkOption {
+        type = lib.types.nullOr lib.types.int;
+        default = null;
+        description = "Optional Caddy reverse_proxy `flush_interval` (e.g. `-1` for long-poll/SSE).";
+      };
     };
   });
 in
