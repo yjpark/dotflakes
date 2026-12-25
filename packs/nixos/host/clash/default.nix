@@ -34,6 +34,12 @@ let
     okcloud = "OKCloud";
   };
 
+  # Order of the Proxy selector's entries. Kept explicit because attrValues
+  # sorts by attribute name (okcloud < shadowsocks) and a fresh mihomo picks
+  # the selector's first entry, which would default to OKCloud instead of
+  # Shadowsocks.
+  groupOrder = [ "Shadowsocks" "OKCloud" ];
+
   secretName = provider: "clash-provider-${provider}";
 
   # GEOIP,CN is the only geo rule used below, so the cn+private subset is all
@@ -92,7 +98,7 @@ let
       "    type: select"
       "    proxies:"
     ]
-    ++ map (group: "      - ${group}") (lib.attrValues providers)
+    ++ map (group: "      - ${group}") groupOrder
     ++ lib.mapAttrsToList
       (provider: group: lib.concatStringsSep "\n" [
         "  - name: ${group}"
