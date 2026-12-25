@@ -21,5 +21,11 @@
         enabled true
         self_node_ids { yolo "pc::yolo" }
       }
+      proxy_env {
+        http_proxy "http://127.0.0.1:21102"
+        https_proxy "http://127.0.0.1:21102"
+        all_proxy "http://127.0.0.1:21102"
+        no_proxy "localhost,127.0.0.1,::1,10.0.0.0/8,100.0.0.0/8,172.22.0.0/16,.yjpark.org,.yjpark.zerotier,.yjpark.headscale,.incus"
+      }
     ''}";
 }
