@@ -133,22 +133,77 @@ let
   '';
 
   dshWebUrls = pkgs.writeShellScriptBin "dsh-web-urls" ''
-    host="''${1:-edger}"
+    if [[ -n "''${1:-}" ]]; then
+      host="$1"
+    else
+      host="$(tr -d "[:space:]" < /etc/incus-hostname 2>/dev/null)"
+      host="''${host:-edger}"
+    fi
     if [[ "$host" != "edger" && "$host" != "pc" ]]; then
       printf 'usage: dsh-web-urls [edger|pc]\n' >&2
       exit 2
     fi
     for unit in dsh-web.service dsh-web-hands.service; do
+      if [[ "$unit" == "dsh-web-hands.service" && ! -e "${handsPatch}" ]]; then
+        printf '%s: disabled (missing %s)\n' "$unit" "${handsPatch}"
+        continue
+      fi
       entry="$(${pkgs.systemd}/bin/journalctl --user-unit "$unit" --grep '^dsh web: https://' -n 1 --no-pager --output=cat)"
       if [[ "$entry" != "dsh web: "* ]]; then
         printf '%s has not published a launch URL\n' "$unit" >&2
         exit 1
       fi
       url="''${entry#dsh web: }"
-      url="''${url/dsh.edger.yjpark.org/dsh.$host.yjpark.org}"
-      url="''${url/hands.edger.yjpark.org/hands.$host.yjpark.org}"
+      url="$(printf '%s' "$url" | ${pkgs.gnused}/bin/sed -E "s#https://(dsh|hands)\.(edger|pc)\.yjpark\.org#https://\1.$host.yjpark.org#g")"
       printf '%s: %s\n' "$unit" "$url"
     done
+  '';
+
+  dshWebStart = pkgs.writeShellScript "dsh-web-start" ''
+    read_host() {
+      local h
+      h="$(tr -d "[:space:]" < /etc/incus-hostname 2>/dev/null)"
+      printf '%s' "''${h:-edger}"
+    }
+    host="$(read_host)"
+    exec ${dshDeepseek}/bin/dsh-deepseek \
+      --profile web \
+      --patch ${webPatch} \
+      --patch ${bailianProviderPatch} \
+      --no-open \
+      --host 10.100.0.100 \
+      --port 3080 \
+      --public-url "https://dsh.$host.yjpark.org/" \
+      --trusted-host \
+        dsh.edger.yjpark.org \
+        dsh.pc.yjpark.org \
+        yolo-3080.edger.yjpark.org \
+        yolo-3080.pc.yjpark.org \
+        3080.yolo.incus
+  '';
+
+  dshWebHandsStart = pkgs.writeShellScript "dsh-web-hands-start" ''
+    read_host() {
+      local h
+      h="$(tr -d "[:space:]" < /etc/incus-hostname 2>/dev/null)"
+      printf '%s' "''${h:-edger}"
+    }
+    host="$(read_host)"
+    exec ${dshDeepseek}/bin/dsh-deepseek \
+      --profile web \
+      --patch ${webPatch} \
+      --patch ${handsPatch} \
+      --patch ${bailianProviderPatch} \
+      --no-open \
+      --host 10.100.0.100 \
+      --port 3081 \
+      --public-url "https://hands.$host.yjpark.org/" \
+      --trusted-host \
+        hands.edger.yjpark.org \
+        hands.pc.yjpark.org \
+        yolo-3081.edger.yjpark.org \
+        yolo-3081.pc.yjpark.org \
+        3081.yolo.incus
   '';
 
   dshPuppet = pkgs.writeShellScriptBin "dsh-puppet" ''
@@ -168,17 +223,7 @@ in
   systemd.user.services.dsh-web = {
     Unit.Description = "DeepSeek Harness Web UI";
     Service = {
-      ExecStart = lib.concatStringsSep " " [
-        "${dshDeepseek}/bin/dsh-deepseek"
-        "--profile web"
-        "--patch ${webPatch}"
-        "--patch ${bailianProviderPatch}"
-        "--no-open"
-        "--host 10.100.0.100"
-        "--port 3080"
-        "--public-url https://dsh.edger.yjpark.org/"
-        "--trusted-host dsh.edger.yjpark.org dsh.pc.yjpark.org yolo-3080.edger.yjpark.org yolo-3080.pc.yjpark.org 3080.yolo.incus"
-      ];
+      ExecStart = "${dshWebStart}";
       EnvironmentFile = [
         "-${config.home.homeDirectory}/.config/bifrost/llm-vk.env"
       ];
@@ -199,19 +244,9 @@ in
 
   systemd.user.services.dsh-web-hands = {
     Unit.Description = "DeepSeek Harness Web UI for hands";
+    Unit.ConditionPathExists = handsPatch;
     Service = {
-      ExecStart = lib.concatStringsSep " " [
-        "${dshDeepseek}/bin/dsh-deepseek"
-        "--profile web"
-        "--patch ${webPatch}"
-        "--patch ${handsPatch}"
-        "--patch ${bailianProviderPatch}"
-        "--no-open"
-        "--host 10.100.0.100"
-        "--port 3081"
-        "--public-url https://hands.edger.yjpark.org/"
-        "--trusted-host hands.edger.yjpark.org hands.pc.yjpark.org yolo-3081.edger.yjpark.org yolo-3081.pc.yjpark.org 3081.yolo.incus"
-      ];
+      ExecStart = "${dshWebHandsStart}";
       EnvironmentFile = [
         "-${config.home.homeDirectory}/.config/bifrost/llm-vk.env"
       ];
@@ -219,6 +254,11 @@ in
         "DSH_HOME=%h/.local/share/dsh-hands"
         "NODE_EXTRA_CA_CERTS=/var/lib/onecli/ca.crt"
         "NODE_USE_ENV_PROXY=1"
+        "SSL_CERT_FILE=/var/lib/ingress/ca-bundle.crt"
+        "GIT_SSL_CAINFO=/var/lib/ingress/ca-bundle.crt"
+        "CARGO_HTTP_CAINFO=/var/lib/ingress/ca-bundle.crt"
+        "NO_PROXY=${noProxy}"
+        "no_proxy=${noProxy}"
         "PATH=${config.home.profileDirectory}/bin:/run/current-system/sw/bin:/usr/bin:/bin"
       ];
       Restart = "on-failure";
