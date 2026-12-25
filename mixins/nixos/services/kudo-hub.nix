@@ -39,6 +39,10 @@ in
     };
   };
 
+  # Retained fleet events (HUBRET01) persist under /var/lib/hub across restarts.
+  systemd.services.hub.serviceConfig.StateDirectory = "hub";
+  systemd.services.hub.environment.HUB_STATE_DIR = "/var/lib/hub";
+
   sops.secrets."hub.env" = hubSecret;
   sops.secrets."kudo-hub-user.env" = hubSecret // {
     owner = "yjpark";

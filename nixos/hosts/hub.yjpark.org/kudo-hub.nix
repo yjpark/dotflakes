@@ -15,6 +15,10 @@
     name = "hub";
   };
 
+  # Retained fleet events (HUBRET01) persist under /var/lib/hub across restarts.
+  systemd.services.hub.serviceConfig.StateDirectory = "hub";
+  systemd.services.hub.environment.HUB_STATE_DIR = "/var/lib/hub";
+
   # The encrypted dotenv file contains HUB_AUTH_TOKEN=<shared-token>.
   # The VPS decrypts with its SSH host key; no separate age key file is needed.
   sops.age.sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];

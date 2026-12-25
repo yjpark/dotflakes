@@ -352,6 +352,10 @@ in
   # Default agent harness for puppet sessions.
   services.kudo-node.environment.KUDO_AGENT_HARNESS = "kimi";
 
+  # RFC-0008 embedded fleet (Nix profile generations only; no repos, no incus).
+  services.kudo-node.environment.KUDO_FLEET_ENABLED = "1";
+  services.kudo-node.environment.KUDO_FLEET_STATUS_INTERVAL_SECS = "60";
+
   # Puppets spawned with worktree:true get <root>/<repo>-<variant>-<hex> on
   # branch puppet/<hex>; kudo-node creates the dir itself. Codex and Claude Code
   # trust a worktree via its main repo; DSH has no project-trust prompt.

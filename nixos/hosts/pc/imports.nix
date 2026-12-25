@@ -14,6 +14,7 @@ in
     (self + /mixins/nixos/services/ncps.nix)
     (self + /mixins/nixos/services/incus-ingress)
     (self + /mixins/nixos/services/kudo-hub.nix)
+    (self + /mixins/nixos/services/hub-console.nix)
     (self + /mixins/nixos/services/ssh-reverse-hub.nix)
     (self + /mixins/nixos/services/diag-grants)
     (self + /mixins/nixos/services/kudo-r2.nix)

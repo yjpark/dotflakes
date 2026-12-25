@@ -27,6 +27,8 @@
     jig.url = "github:edger-dev/jig";
     hub.url = "github:edger-dev/hub";
     kudo.url = "github:edger-dev/kudo";
+    moco.url = "github:edger-dev/moco";
+    tsui.url = "github:edger-dev/tsui";
     disko.url = "github:nix-community/disko";
     disko.inputs.nixpkgs.follows = "nixpkgs";
 

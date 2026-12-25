@@ -108,6 +108,10 @@ in
             domain = "kudo.yjpark.org";
             policy = "two_factor";
           }
+          {
+            domain = "fleet.yjpark.org";
+            policy = "two_factor";
+          }
         ];
       };
     };
@@ -129,6 +133,17 @@ in
       }
       reverse_proxy http://edger.yjpark.headscale:80 {
         header_up Host yolo-8080.edger.yjpark.org
+        flush_interval -1
+      }
+    '';
+
+    # The fleet console (hub-console) behind Authelia.
+    "fleet.yjpark.org".extraConfig = ''
+      forward_auth 127.0.0.1:9091 {
+        uri /api/authz/forward-auth
+        copy_headers Remote-User Remote-Groups Remote-Email Remote-Name
+      }
+      reverse_proxy 127.0.0.1:8090 {
         flush_interval -1
       }
     '';
