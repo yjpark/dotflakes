@@ -1,7 +1,9 @@
-{flake, ...}: let
+{ flake, ... }:
+let
   inherit (flake) inputs;
   inherit (inputs) self;
-in {
+in
+{
   imports = [
     (self + /packs/nixos/host)
     (self + /packs/nixos/gui)
@@ -12,6 +14,7 @@ in {
     (self + /mixins/nixos/cn)
     (self + /mixins/nixos/settings/no-sleep.nix)
     (self + /mixins/nixos/services/ssh-reverse-hub.nix)
+    (self + /mixins/nixos/services/harmonia-client.nix)
     (self + /mixins/nixos/services/diag-grants)
   ];
 }

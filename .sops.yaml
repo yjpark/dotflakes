@@ -23,6 +23,11 @@ creation_rules:
       - age:
         - *edger_2022-09-01
         - *pc_host
+  - path_regex: nixos/hosts/p2/secrets/hub\.key
+    key_groups:
+      - age:
+        - *edger_2022-09-01
+        - *p2_host
   - path_regex: nixos/hosts/hub\.yjpark\.org/secrets/yolo-diag\.key
     key_groups:
       - age:

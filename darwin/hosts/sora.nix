@@ -3,5 +3,6 @@
   imports = [
     ../common.nix
     ../../mixins/darwin/clash.nix
+    ../../mixins/darwin/fleet.nix
   ];
 }
