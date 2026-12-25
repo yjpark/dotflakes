@@ -12,6 +12,8 @@ in
     (self + /mixins/nixos/lan/102)
     (self + /mixins/nixos/cn)
     (self + /mixins/nixos/services/ncps.nix)
+    (self + /mixins/nixos/services/harmonia.nix)
+    (self + /mixins/nixos/services/harmonia-client.nix)
     (self + /mixins/nixos/services/incus-ingress)
     (self + /mixins/nixos/services/kudo-hub.nix)
     (self + /mixins/nixos/services/hub-console.nix)
