@@ -51,6 +51,19 @@ let
             failOnStartupError: true
   '';
 
+  # Default the Web UI "Work details" conversation mode to Standard. The
+  # dsh-web-app `ui-chat` Host row owns `transcriptView` (compact/standard/
+  # detailed/verbose); non-Desktop web clients default to `detailed`.
+  # As with `bailianDefaultPatch`, this --patch overlay outranks the profile
+  # patch that the Settings UI writes to, so Settings cannot change `ui-chat`
+  # while the overlay is active.
+  chatViewPatch = pkgs.writeText "dsh-chat-view.yml" ''
+    - id: ui-chat
+      name: '@deepseek-ai/dsh-client-ui-chat'
+      config:
+        transcriptView: standard
+  '';
+
   handsPatch = "${config.home.homeDirectory}/agents/hands/.dsh/hands-web.patch.yml";
 
   bailianProviderPatch = pkgs.writeText "dsh-bailian-provider.yml" ''
@@ -83,10 +96,20 @@ let
       . "$HOME/.config/bifrost/llm-vk.env"
       set +a
     fi
+    webPatches=()
+    case "''${1:-}" in
+      ""|web) webPatches=(--patch ${chatViewPatch}) ;;
+      --profile)
+        if [[ "''${2:-}" == "web" ]]; then
+          webPatches=(--patch ${chatViewPatch})
+        fi
+        ;;
+    esac
     if [[ "$#" -eq 0 ]]; then
       exec ${dsh}/bin/dsh web \
         --patch ${bailianProviderPatch} \
-        --patch ${bailianDefaultPatch}
+        --patch ${bailianDefaultPatch} \
+        "''${webPatches[@]}"
     fi
     case "$1" in
       plugin|-h|--help|-V|--version)
@@ -101,6 +124,7 @@ let
         exec ${dsh}/bin/dsh --profile "$profile" \
           --patch ${bailianProviderPatch} \
           --patch ${bailianDefaultPatch} \
+          "''${webPatches[@]}" \
           "$@"
         ;;
       -*)
@@ -115,6 +139,7 @@ let
         exec ${dsh}/bin/dsh "$profile" \
           --patch ${bailianProviderPatch} \
           --patch ${bailianDefaultPatch} \
+          "''${webPatches[@]}" \
           "$@"
         ;;
     esac
@@ -170,6 +195,7 @@ let
       --profile web \
       --patch ${webPatch} \
       --patch ${bailianProviderPatch} \
+      --patch ${chatViewPatch} \
       --no-open \
       --host 10.100.0.100 \
       --port 3080 \
@@ -194,6 +220,7 @@ let
       --patch ${webPatch} \
       --patch ${handsPatch} \
       --patch ${bailianProviderPatch} \
+      --patch ${chatViewPatch} \
       --no-open \
       --host 10.100.0.100 \
       --port 3081 \
