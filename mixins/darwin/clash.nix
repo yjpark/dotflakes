@@ -32,6 +32,9 @@ let
   secretName = provider: "clash-provider-${provider}";
 
   geoip = "${pkgs.v2ray-geoip}/share/v2ray/geoip-only-cn-private.dat";
+  # Loyalsoldier's enhanced geosite.dat carries the `gfw` category used by
+  # GEOSITE,gfw (v2fly's domain-list-community does not).
+  geosite = "${pkgs.v2ray-rules-dat}/share/v2ray/geosite.dat";
 
   webui = pkgs.runCommand "metacubexd-same-origin" { } ''
     cp -r ${pkgs.metacubexd} $out
@@ -63,9 +66,8 @@ let
       "  - name: Proxy"
       "    type: select"
       "    proxies:"
-      "      - Shadowsocks"
-      "      - OKCloud"
     ]
+    ++ map (group: "      - ${group}") (lib.attrValues providers)
     ++ lib.mapAttrsToList
       (provider: group: lib.concatStringsSep "\n" [
         "  - name: ${group}"
@@ -76,18 +78,36 @@ let
       providers
   );
 
+  ruleProviderYaml = lib.concatStringsSep "\n" [
+    "  gfw:"
+    "    type: http"
+    "    behavior: domain"
+    "    format: yaml"
+    "    url: https://cdn.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/gfw.txt"
+    "    path: ./ruleset/gfw.yaml"
+    "    interval: 86400"
+    "    proxy: Proxy"
+  ];
+
   rulesYaml = lib.concatMapStringsSep "\n" (rule: "  - ${rule}") [
+    "DOMAIN-SUFFIX,local,DIRECT"
+    "DOMAIN-SUFFIX,incus,DIRECT"
+    "DOMAIN-SUFFIX,yjpark.zerotier,DIRECT"
+    "DOMAIN-SUFFIX,yjpark.headscale,DIRECT"
+    "GEOSITE,private,DIRECT"
+    "RULE-SET,gfw,Proxy"
+    "GEOSITE,gfw,Proxy"
+    "DOMAIN-SUFFIX,gstatic.com,Proxy"
+    "DOMAIN-SUFFIX,googleapis.com,Proxy"
     "IP-CIDR,127.0.0.0/8,DIRECT"
     "IP-CIDR,172.16.0.0/12,DIRECT"
     "IP-CIDR,192.168.0.0/16,DIRECT"
     "IP-CIDR,10.0.0.0/8,DIRECT"
     "IP-CIDR,100.0.0.0/8,DIRECT"
     "IP-CIDR,17.0.0.0/8,DIRECT"
-    "DOMAIN-SUFFIX,local,DIRECT"
     "DOMAIN-SUFFIX,.cn,DIRECT"
+    "GEOSITE,cn,DIRECT"
     "GEOIP,CN,DIRECT"
-    "DOMAIN-SUFFIX,gstatic.com,Proxy"
-    "DOMAIN-SUFFIX,googleapis.com,Proxy"
     "MATCH,Proxy"
   ];
 
@@ -99,8 +119,14 @@ let
     log-level: warning
     external-controller: ${controllerHost}:${toString ports.controller}
 
+    profile:
+      store-selected: true
+
     geodata-mode: true
     geo-auto-update: false
+
+    rule-providers:
+    ${ruleProviderYaml}
 
     proxy-providers:
     ${providerYaml}
@@ -151,9 +177,10 @@ in
   # Ensure ~/.config/clash.meta exists and has geoip.dat before sops-nix
   # writes config.yaml during postActivation.
   system.activationScripts.preActivation.text = lib.mkAfter ''
-    mkdir -p ${lib.escapeShellArg clashxDir}
+    mkdir -p ${lib.escapeShellArg clashxDir} ${lib.escapeShellArg "${clashxDir}/ruleset"}
     ${pkgs.coreutils}/bin/install -m0644 ${geoip} ${lib.escapeShellArg "${clashxDir}/geoip.dat"}
-    chown ${lib.escapeShellArg "${primaryUser}:staff"} ${lib.escapeShellArg clashxDir} ${lib.escapeShellArg "${clashxDir}/geoip.dat"}
+    ${pkgs.coreutils}/bin/install -m0644 ${geosite} ${lib.escapeShellArg "${clashxDir}/geosite.dat"}
+    chown ${lib.escapeShellArg "${primaryUser}:staff"} ${lib.escapeShellArg clashxDir} ${lib.escapeShellArg "${clashxDir}/ruleset"} ${lib.escapeShellArg "${clashxDir}/geoip.dat"} ${lib.escapeShellArg "${clashxDir}/geosite.dat"}
   '';
 
   # Restart mihomo after sops-install-secrets (which runs at default mkAfter
@@ -164,8 +191,9 @@ in
 
   launchd.daemons.mihomo = {
     script = ''
-      mkdir -p ${stateDir}
+      mkdir -p ${stateDir} ${stateDir}/ruleset
       ${pkgs.coreutils}/bin/install -m0644 ${geoip} ${stateDir}/geoip.dat
+      ${pkgs.coreutils}/bin/install -m0644 ${geosite} ${stateDir}/geosite.dat
       for _ in $(seq 1 30); do
         [ -s ${config.sops.templates."mihomo.yaml".path} ] && break
         sleep 1
