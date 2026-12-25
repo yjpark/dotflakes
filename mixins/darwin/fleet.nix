@@ -46,7 +46,7 @@ in
         HUB_PRIVATE_KEY_FILE = "${userHome}/.config/kudo/hub.key";
         MOCO_STATUS_INTERVAL_SECS = "60";
         MOCO_NODE_CONFIG = "${configPath}";
-        PATH = "/run/current-system/sw/bin:/nix/var/nix/profiles/default/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin";
+        PATH = "/etc/profiles/per-user/yjpark/bin:/run/current-system/sw/bin:/nix/var/nix/profiles/default/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin";
         HTTP_PROXY = "http://127.0.0.1:1102";
         HTTPS_PROXY = "http://127.0.0.1:1102";
         ALL_PROXY = "http://127.0.0.1:1102";
