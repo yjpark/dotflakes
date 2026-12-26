@@ -870,11 +870,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798230228,
-        "narHash": "sha256-nTVKCdadTnZxo7DEINxi2bpoT2mqnhbDFCN59z45YpI=",
+        "lastModified": 1798268523,
+        "narHash": "sha256-nPtgQ6fSdWjMuhSWom3PE0sQsiLcX/1m4PHquOiAXqA=",
         "owner": "edger-dev",
         "repo": "moco",
-        "rev": "0c7be92091f3c4d42c2061f958571f758311b562",
+        "rev": "8f78e74ba681200890f202ab1c00837434e5c28d",
         "type": "github"
       },
       "original": {

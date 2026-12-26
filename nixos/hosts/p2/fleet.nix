@@ -9,6 +9,8 @@
 
   services.moco-node = {
     enable = true;
+    user = "yjpark";
+    group = "users";
     nodeId = "p2";
     hubAddr = "wss://hub.yjpark.org";
     privateKeyFile = config.sops.secrets."hub.key".path;
@@ -26,7 +28,7 @@
       }
       job {
         enabled true
-        state_dir "/var/lib/moco-node/jobs"
+        state_dir "/home/yjpark/.local/state/moco-node/jobs"
       }
       proxy_env {
         http_proxy "http://127.0.0.1:21102"
@@ -41,6 +43,7 @@
     sopsFile = ./secrets/hub.key;
     format = "binary";
     key = "";
+    owner = "yjpark";
   };
 
   sops.secrets."hub.env" = {
@@ -49,8 +52,11 @@
     key = "";
   };
 
-  # moco-nix / moco-job shell out to these binaries by bare name.
+  # moco-nix / moco-job shell out to these binaries by bare name; /run/wrappers
+  # provides the setuid `sudo` wrapper used by moco-nix for privileged system
+  # switch/rollback commands while keeping repo git and nix builds unprivileged.
   systemd.services.moco-node.path = [
+    "/run/wrappers"
     pkgs.git
     pkgs.nix
     config.system.build.nixos-rebuild
