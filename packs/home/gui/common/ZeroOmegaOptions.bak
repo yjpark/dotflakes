@@ -1,0 +1,107 @@
+{
+  "+edger-21101": {
+    "bypassList": [
+      { "conditionType": "BypassCondition", "pattern": "127.0.0.1" },
+      { "conditionType": "BypassCondition", "pattern": "[::1]" },
+      { "conditionType": "BypassCondition", "pattern": "localhost" },
+      { "conditionType": "BypassCondition", "pattern": "*.local" },
+      { "conditionType": "BypassCondition", "pattern": "*.yjpark.headscale" },
+      { "conditionType": "BypassCondition", "pattern": "*.yjpark.org" },
+      { "conditionType": "BypassCondition", "pattern": "*.yjpark.zerotier" },
+      { "conditionType": "BypassCondition", "pattern": "*.incus" },
+      { "conditionType": "BypassCondition", "pattern": "10.0.0.0/8" },
+      { "conditionType": "BypassCondition", "pattern": "172.22.0.0/16" }
+    ],
+    "color": "#55aa55",
+    "fallbackProxy": {
+      "host": "edger.yjpark.headscale",
+      "port": 21101,
+      "scheme": "socks5"
+    },
+    "name": "edger-21101",
+    "profileType": "FixedProfile",
+    "revision": "19576f10002"
+  },
+  "+local-1101": {
+    "bypassList": [
+      { "conditionType": "BypassCondition", "pattern": "127.0.0.1" },
+      { "conditionType": "BypassCondition", "pattern": "[::1]" },
+      { "conditionType": "BypassCondition", "pattern": "localhost" },
+      { "conditionType": "BypassCondition", "pattern": "*.local" },
+      { "conditionType": "BypassCondition", "pattern": "*.yjpark.headscale" },
+      { "conditionType": "BypassCondition", "pattern": "*.yjpark.org" },
+      { "conditionType": "BypassCondition", "pattern": "*.yjpark.zerotier" },
+      { "conditionType": "BypassCondition", "pattern": "*.incus" },
+      { "conditionType": "BypassCondition", "pattern": "10.0.0.0/8" },
+      { "conditionType": "BypassCondition", "pattern": "172.22.0.0/16" }
+    ],
+    "color": "#4499ee",
+    "fallbackProxy": {
+      "host": "127.0.0.1",
+      "port": 1101,
+      "scheme": "socks5"
+    },
+    "name": "local-1101",
+    "profileType": "FixedProfile",
+    "revision": "19576f10001"
+  },
+  "+pc-21101": {
+    "bypassList": [
+      { "conditionType": "BypassCondition", "pattern": "127.0.0.1" },
+      { "conditionType": "BypassCondition", "pattern": "[::1]" },
+      { "conditionType": "BypassCondition", "pattern": "localhost" },
+      { "conditionType": "BypassCondition", "pattern": "*.local" },
+      { "conditionType": "BypassCondition", "pattern": "*.yjpark.headscale" },
+      { "conditionType": "BypassCondition", "pattern": "*.yjpark.org" },
+      { "conditionType": "BypassCondition", "pattern": "*.yjpark.zerotier" },
+      { "conditionType": "BypassCondition", "pattern": "*.incus" },
+      { "conditionType": "BypassCondition", "pattern": "10.0.0.0/8" },
+      { "conditionType": "BypassCondition", "pattern": "172.22.0.0/16" }
+    ],
+    "color": "#ee8833",
+    "fallbackProxy": {
+      "host": "pc.yjpark.headscale",
+      "port": 21101,
+      "scheme": "socks5"
+    },
+    "name": "pc-21101",
+    "profileType": "FixedProfile",
+    "revision": "19576f10003"
+  },
+  "+sora-21101": {
+    "bypassList": [
+      { "conditionType": "BypassCondition", "pattern": "127.0.0.1" },
+      { "conditionType": "BypassCondition", "pattern": "[::1]" },
+      { "conditionType": "BypassCondition", "pattern": "localhost" },
+      { "conditionType": "BypassCondition", "pattern": "*.local" },
+      { "conditionType": "BypassCondition", "pattern": "*.yjpark.headscale" },
+      { "conditionType": "BypassCondition", "pattern": "*.yjpark.org" },
+      { "conditionType": "BypassCondition", "pattern": "*.yjpark.zerotier" },
+      { "conditionType": "BypassCondition", "pattern": "*.incus" },
+      { "conditionType": "BypassCondition", "pattern": "10.0.0.0/8" },
+      { "conditionType": "BypassCondition", "pattern": "172.22.0.0/16" }
+    ],
+    "color": "#8866dd",
+    "fallbackProxy": {
+      "host": "sora.yjpark.headscale",
+      "port": 21101,
+      "scheme": "socks5"
+    },
+    "name": "sora-21101",
+    "profileType": "FixedProfile",
+    "revision": "19576f10004"
+  },
+  "-addConditionsToBottom": false,
+  "-confirmDeletion": true,
+  "-downloadInterval": 1440,
+  "-enableQuickSwitch": false,
+  "-monitorWebRequests": true,
+  "-quickSwitchProfiles": [],
+  "-refreshOnProfileChange": true,
+  "-revertProxyChanges": true,
+  "-showExternalProfile": true,
+  "-showInspectMenu": true,
+  "-showResultProfileOnActionBadgeText": false,
+  "-startupProfileName": "local-1101",
+  "schemaVersion": 2
+}
