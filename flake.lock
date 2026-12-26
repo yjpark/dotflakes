@@ -553,11 +553,11 @@
         "jig": "jig"
       },
       "locked": {
-        "lastModified": 1798230084,
-        "narHash": "sha256-VPvHH6SOP5U27tjhz2G3gSaMQeJtDlqsb+6PhQHr07s=",
+        "lastModified": 1798292915,
+        "narHash": "sha256-costEsSlrBAkm402TnoQEaYF5Cx79LEqp9k3E9M016s=",
         "owner": "edger-dev",
         "repo": "hub",
-        "rev": "65837fcb81f127fbb137df928b676c3b66ae391f",
+        "rev": "c719893d593fe43af43af638d51c735fc7b7f449",
         "type": "github"
       },
       "original": {
@@ -1533,11 +1533,11 @@
         "jig": "jig_5"
       },
       "locked": {
-        "lastModified": 1798208921,
-        "narHash": "sha256-V8emaAXfE+iLfkHUl/F9zlgYLX690U16UD8UCxkVa7U=",
+        "lastModified": 1798292769,
+        "narHash": "sha256-1IBtTGtEP2t+3RpmBleUHQvXEAYI5FHYOJjCfI2Rap0=",
         "owner": "edger-dev",
         "repo": "tsui",
-        "rev": "67ba0d5b085dff579b5b685938da7758eff3f95c",
+        "rev": "1203764ee7b7b44b9a25a946ef2efd532af12d55",
         "type": "github"
       },
       "original": {
