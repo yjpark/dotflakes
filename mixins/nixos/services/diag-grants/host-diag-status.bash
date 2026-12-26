@@ -1,39 +1,26 @@
 #!/usr/bin/env bash
 
-# host-diag-status: which mesh hosts currently grant diagnosis access to THIS
-# host's agent containers — and the runbook for getting a grant.
-#
-# Runs on the kudo host nodes (pc, edger). For each peer it asks the peer's
-# grants-ro account, which answers from the peer's own /run/diag-grants.d.
-# Read-only everywhere; ssh access as yjpark is still gated by the grants.
+# host-diag-status: active diagnosis grants on THIS host + the runbook for
+# granting new ones. Exposed as the kudo `host-diag` recipe on pc/edger.
 
 set -u
 
-# All NixOS hosts in the mesh (nixos/hosts/; MagicDNS base yjpark.headscale).
-HOSTS="a13 edger g1 hub p2 pc"
-
 me=$(hostname)
 
-printf 'host-diag: grants for agent containers of %s\n\n' "$me"
-
-for h in $HOSTS; do
-  [ "$h" = "$me" ] && continue
-  out=$(ssh -i ~/.ssh/diag_query_ed25519 -o IdentitiesOnly=yes \
-             -o BatchMode=yes -o ConnectTimeout=4 \
-             -o StrictHostKeyChecking=accept-new \
-             "grants-ro@$h.yjpark.headscale" 2>/dev/null)
-  if [ -z "$out" ]; then
-    printf '== %s: unreachable (offline or not on headscale yet)\n\n' "$h"
-  else
-    printf '== %s\n%s\n\n' "$h" "$out"
-  fi
-done
+printf 'host-diag: active grants on %s\n\n' "$me"
+diag-grant list
+printf '\n'
 
 cat << EOF
-runbook:
-  1. YJ runs, ON THE TARGET HOST:   sudo diag-grant $me 1h
-  2. agent connects from a container on $me:
-       ssh -i ~/.ssh/yolo_diag -o IdentitiesOnly=yes yjpark@<target>
-  3. when done, ON THE TARGET HOST: sudo diag-grant revoke $me
-  grants live in /run (tmpfs) on the target: a reboot revokes them all.
+runbook (run ON $me):
+  1. Grant another host (mesh or external):
+       sudo diag-grant yjpark@<host> 1h
+     (verifies SSH connectivity immediately and pushes an ephemeral key into yolo)
+  2. Grant $me itself for local containers:
+       sudo diag-grant self 1h
+  3. Inside the container:
+       ssh <host>   (or: diag <host>)
+  4. When done:
+       sudo diag-grant revoke <host|self|all>
+  All grants use ephemeral keys in /run (tmpfs): a reboot revokes them all.
 EOF

@@ -4,15 +4,14 @@
 #
 #   diag-grant                                   List all active grants (default)
 #   diag-grant list                              List all active grants
-#   sudo diag-grant <host|ip|self> [duration]    Inbound grant to this host (1h)
-#   sudo diag-grant <user>@<host>[:port] [dur]   Outbound SSH proxy from containers
+#   sudo diag-grant self [duration]              Grant local containers SSH to this host (1h)
+#   sudo diag-grant <user>@<host>[:port] [dur]   Grant outbound SSH proxy from local containers
 #   sudo diag-grant revoke <target|port|all>     Revoke one or all active grants
 #   diag-grant -h | --help | help                Show help
 #
-# Dispatch rules for <target>:
-#   self                 Local container bridge grant (10.100.0.0/24 -> 10.100.0.1:22)
-#   contains '@'         Outbound ephemeral SSH proxy (delegates to diag-ssh)
-#   anything else        Tailscale peer inbound grant (/run/diag-grants.d/<ip>)
+# Every grant uses a fresh ephemeral ed25519 keypair stored under /run (tmpfs;
+# reboot revokes all) and fails loudly if the target cannot be reached or
+# authenticated. Bare `<host>` inbound peer grants are rejected.
 #
 # `allow` is accepted as a silent alias; `expire` is an internal entrypoint
 # invoked by systemd expiry timers.
@@ -28,7 +27,6 @@ GRANTS_DIR="${DIAG_GRANTS_DIR:-/run/diag-grants.d}"
 SSH_GRANTS_DIR="${DIAG_SSH_GRANTS_DIR:-/run/diag-ssh}"
 SSH_PORT_MIN=22220
 SSH_PORT_MAX=22229
-AGENT_PUB="ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIId7nacYjrH/gdWlMOXxwERGDCGw329KiFMzXvXFiPqX yolo-diag-2026-12-10"
 AGENT_CONTAINERS=(yolo)
 CONTAINER_USER_HOME=/home/yj
 SELF_SUBNET="${DIAG_GRANT_SELF_SUBNET:-10.100.0.0/24}"
@@ -56,15 +54,14 @@ usage() {
 Usage:
   diag-grant                                   List all active grants
   diag-grant list                              List all active grants
-  sudo diag-grant <host|ip|self> [duration]    Grant inbound access to this host (default 1h)
-  sudo diag-grant <user>@<host>[:port] [dur]   Grant outbound SSH proxy from local containers
-  sudo diag-grant revoke <target|port|all>     Revoke a grant (self, host/ip, user@host, port, or all)
+  sudo diag-grant self [duration]              Grant local containers SSH to this host (default 1h)
+  sudo diag-grant <user>@<host>[:port] [dur]   Grant outbound SSH proxy from local containers (default 1h)
+  sudo diag-grant revoke <target|port|all>     Revoke a grant (self, user@host, host, port, or all)
   diag-grant -h | --help | help                Show this help
 
-Target auto-dispatch:
-  self                   Local container bridge grant (10.100.0.0/24 -> 10.100.0.1:22)
-  <user>@<host>[:port]   Outbound ephemeral SSH proxy (unmanaged host)
-  <host|ip>              Tailscale mesh peer inbound grant
+Target dispatch:
+  self                   Local container bridge grant (10.100.0.0/24 -> 10.100.0.1:22, ephemeral key)
+  <user>@<host>[:port]   Outbound ephemeral SSH proxy (works for both mesh and external hosts)
 
 Durations: bare seconds or with s/m/h/d suffix (e.g. 90m, 12h; default 1h).
 EOF
@@ -85,48 +82,6 @@ duration_seconds() {
   esac
 }
 
-# tailscale status is fetched once; resolve/reverse both read it.
-TS_JSON=""
-ts_json() {
-  if [ -z "$TS_JSON" ]; then
-    TS_JSON=$(tailscale status --json 2>/dev/null || true)
-  fi
-  printf '%s' "$TS_JSON"
-}
-
-# Print the tailscale IPv4 for a peer/self name (or validate a literal IP).
-resolve_ip() {
-  local q=$1
-  if [[ $q =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-    echo "$q"; return 0
-  fi
-  q=$(echo "$q" | tr '[:upper:]' '[:lower:]')
-  jq -r --arg q "$q" '
-    [ .Self ] + [ ( .Peer // {} )[] ]
-    | .[]
-    | (.TailscaleIPs // [])[] as $ip
-    | select(
-        (.HostName // "" | ascii_downcase) == $q
-        or ((.DNSName // "") | rtrimstr(".") | ascii_downcase) == $q
-        or ((((.DNSName // "") | rtrimstr(".") | split(".")[0]) // "") | ascii_downcase) == $q
-      )
-    | $ip
-  ' < <(ts_json) | head -n 1
-}
-
-# Print the hostname for a tailscale IPv4 (best effort; echoes the IP on miss).
-reverse_name() {
-  local ip=$1
-  local name
-  name=$(jq -r --arg ip "$ip" '
-    [ .Self ] + [ ( .Peer // {} )[] ]
-    | .[]
-    | select((.TailscaleIPs // []) | index($ip))
-    | .HostName // empty
-  ' < <(ts_json) | head -n 1)
-  echo "${name:-$ip}"
-}
-
 for_each_running_agent() {
   local c
   for c in "${AGENT_CONTAINERS[@]}"; do
@@ -141,16 +96,25 @@ for_each_running_agent() {
 
 allow_self() {
   local secs=$1
-  local host expiry c
+  local host expiry id self_dir pub c
   host=$(hostname)
   expiry=$(( $(date +%s) + secs ))
+  id="diag-self-$(date +%Y%m%d%H%M%S)-$RANDOM"
+  self_dir="$GRANTS_DIR/self.d"
   command -v firewall-cmd >/dev/null || die "firewall-cmd not found (self grant requires firewalld)"
 
   mkdir -p "$GRANTS_DIR"
   chmod 755 "$GRANTS_DIR"
 
+  rm -rf "$self_dir"
+  mkdir -p "$self_dir"
+  chmod 700 "$self_dir"
+  ssh-keygen -q -t ed25519 -N "" -C "$id" -f "$self_dir/key"
+  chmod 600 "$self_dir/key"
+  pub=$(cat "$self_dir/key.pub")
+
   local tmp="$GRANTS_DIR/.tmp.self.$$"
-  printf '%s\nfrom="%s" %s\n' "$expiry" "$SELF_SUBNET" "$AGENT_PUB" > "$tmp"
+  printf '%s\nfrom="%s" %s\n' "$expiry" "$SELF_SUBNET" "$pub" > "$tmp"
   chmod 644 "$tmp"
   mv "$tmp" "$GRANTS_DIR/self"
 
@@ -160,13 +124,15 @@ allow_self() {
   firewall-cmd --zone=incus --add-rich-rule="$SELF_RICH_RULE" >/dev/null 2>&1 || true
 
   while IFS= read -r c; do
-    info "Injecting self SSH config into $c ..."
+    info "Injecting ephemeral self key and SSH config into $c ..."
     incus exec "$c" -- mkdir -p "$CONTAINER_USER_HOME/.ssh/config.d"
+    incus file push --uid 1000 --gid 100 --mode 0600 \
+      "$self_dir/key" "$c$CONTAINER_USER_HOME/.ssh/diag-self"
     cat <<EOF | incus file push --uid 1000 --gid 100 --mode 0600 - "$c$CONTAINER_USER_HOME/.ssh/config.d/diag-grant-self.conf"
 Host $host $host.yjpark.headscale self
   HostName $SELF_GATEWAY
   User yjpark
-  IdentityFile $CONTAINER_USER_HOME/.ssh/yolo_diag
+  IdentityFile $CONTAINER_USER_HOME/.ssh/diag-self
   IdentitiesOnly yes
   ForwardAgent no
   StrictHostKeyChecking accept-new
@@ -185,6 +151,7 @@ EOF
 
 expire_self() {
   rm -f "$GRANTS_DIR/self"
+  rm -rf "$GRANTS_DIR/self.d"
   if command -v firewall-cmd >/dev/null; then
     firewall-cmd --zone=incus --remove-rich-rule="$SELF_RICH_RULE" >/dev/null 2>&1 || true
   fi
@@ -195,6 +162,7 @@ expire_self() {
   local c
   while IFS= read -r c; do
     incus exec "$c" -- rm -f \
+      "$CONTAINER_USER_HOME/.ssh/diag-self" \
       "$CONTAINER_USER_HOME/.ssh/config.d/diag-grant-self.conf" >/dev/null 2>&1 || true
   done < <(for_each_running_agent)
 
@@ -211,7 +179,7 @@ is_proxy_port() {
 }
 
 cmd_allow() {
-  [ $# -ge 1 ] || die "usage: diag-grant <host|ip|self|user@host[:port]> [duration]"
+  [ $# -ge 1 ] || die "usage: diag-grant <self|user@host[:port]> [duration]"
   local target=$1
   case $target in
     self)
@@ -226,35 +194,21 @@ cmd_allow() {
       ;;
   esac
 
-  local secs ip expiry tmp
-  secs=$(duration_seconds "${2:-1h}")
-  ip=$(resolve_ip "$target")
-  [ -n "$ip" ] || die "cannot resolve '$target' to a tailscale peer (for outbound SSH to an unmanaged host, use <user>@<host>[:port]; or pass a tailscale IP directly)"
-  mkdir -p "$GRANTS_DIR"
-  chmod 755 "$GRANTS_DIR"
-  expiry=$(( $(date +%s) + secs ))
-  tmp="$GRANTS_DIR/.tmp.$$"
-  printf '%s\nfrom="%s" %s\n' "$expiry" "$ip" "$AGENT_PUB" > "$tmp"
-  chmod 644 "$tmp"
-  mv "$tmp" "$GRANTS_DIR/$ip"
-  info "granted $(reverse_name "$ip") ($ip) diagnosis access until $(date -d @"$expiry" '+%Y-%m-%d %H:%M %Z')"
-  info "revoke with: sudo diag-grant revoke $ip"
+  cat >&2 <<EOF
+ERROR: inbound peer grants ('diag-grant $target') have been removed.
+Run SSH-style from an agent host (verifies connectivity immediately):
+  sudo diag-grant <user>@<host>[:port] [duration]
+Or grant local containers access to this host itself:
+  sudo diag-grant self [duration]
+EOF
+  exit 1
 }
 
 revoke_all() {
-  local revoked=0 f key dir port
-  if [ -d "$GRANTS_DIR" ]; then
-    for f in "$GRANTS_DIR"/*; do
-      [ -f "$f" ] || continue
-      revoked=1
-      key=$(basename "$f")
-      if [ "$key" = "self" ]; then
-        expire_self
-      else
-        rm -f "$f"
-        info "revoked $(reverse_name "$key") ($key)"
-      fi
-    done
+  local revoked=0 dir port
+  if [ -f "$GRANTS_DIR/self" ] || [ -d "$GRANTS_DIR/self.d" ]; then
+    revoked=1
+    expire_self
   fi
   if [ -d "$SSH_GRANTS_DIR" ]; then
     for dir in "$SSH_GRANTS_DIR"/*; do
@@ -277,7 +231,7 @@ cmd_revoke() {
       return 0
       ;;
     self)
-      [ -f "$GRANTS_DIR/self" ] || die "no self grant found"
+      [ -f "$GRANTS_DIR/self" ] || [ -d "$GRANTS_DIR/self.d" ] || die "no self grant found"
       expire_self
       return 0
       ;;
@@ -292,69 +246,42 @@ cmd_revoke() {
     return 0
   fi
 
-  local ip
-  ip=$(resolve_ip "$target")
-  if [ -n "$ip" ] && [ -f "$GRANTS_DIR/$ip" ]; then
-    rm -f "$GRANTS_DIR/$ip"
-    info "revoked $(reverse_name "$ip") ($ip)"
-  else
-    die "no grant found for '$target'"
-  fi
+  # Also allow revoking an outbound grant by bare host/IP (e.g. `revoke pc`).
+  "$(resolve_diag_ssh)" revoke "$target"
 }
 
 cmd_expire() {
   local target=$1
   if [ "$target" = "self" ]; then
     expire_self
-  elif [[ $target =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-    rm -f "$GRANTS_DIR/$target"
   else
-    die "usage: diag-grant expire <ipv4|self>"
+    die "usage: diag-grant expire self"
   fi
 }
 
-list_inbound() {
-  printf 'Inbound (to this host):\n'
-  if [ ! -d "$GRANTS_DIR" ]; then
+list_self() {
+  printf 'Self (local containers -> this host):\n'
+  if [ ! -f "$GRANTS_DIR/self" ]; then
     printf '  (none)\n'
     return 0
   fi
-  if [ ! -r "$GRANTS_DIR" ]; then
-    printf '  (unreadable: %s)\n' "$GRANTS_DIR"
+  if [ ! -r "$GRANTS_DIR/self" ]; then
+    printf '  (unreadable: %s/self)\n' "$GRANTS_DIR"
     return 0
   fi
-  local found=0 f key expiry now
+  local expiry now
   now=$(date +%s)
-  for f in "$GRANTS_DIR"/*; do
-    [ -f "$f" ] && [ -r "$f" ] || continue
-    found=1
-    key=$(basename "$f")
-    expiry=$(head -n 1 "$f" || true)
-    if [[ $expiry =~ ^[0-9]+$ ]] && [ "$now" -lt "$expiry" ]; then
-      if [ "$key" = "self" ]; then
-        printf '  self (local containers %s): valid until %s\n' "$SELF_SUBNET" "$(date -d @"$expiry" '+%Y-%m-%d %H:%M %Z')"
-      else
-        printf '  %s (%s): valid until %s\n' "$(reverse_name "$key")" "$key" "$(date -d @"$expiry" '+%Y-%m-%d %H:%M %Z')"
-      fi
+  expiry=$(head -n 1 "$GRANTS_DIR/self" || true)
+  if [[ $expiry =~ ^[0-9]+$ ]] && [ "$now" -lt "$expiry" ]; then
+    printf '  self (local containers %s): valid until %s\n' "$SELF_SUBNET" "$(date -d @"$expiry" '+%Y-%m-%d %H:%M %Z')"
+  else
+    if is_root; then
+      printf '  self (local containers %s): EXPIRED (removing)\n' "$SELF_SUBNET"
+      expire_self >/dev/null
     else
-      if is_root; then
-        if [ "$key" = "self" ]; then
-          printf '  self (local containers %s): EXPIRED (removing)\n' "$SELF_SUBNET"
-          expire_self >/dev/null
-        else
-          printf '  %s (%s): EXPIRED (removing)\n' "$(reverse_name "$key")" "$key"
-          rm -f "$f"
-        fi
-      else
-        if [ "$key" = "self" ]; then
-          printf '  self (local containers %s): EXPIRED\n' "$SELF_SUBNET"
-        else
-          printf '  %s (%s): EXPIRED\n' "$(reverse_name "$key")" "$key"
-        fi
-      fi
+      printf '  self (local containers %s): EXPIRED\n' "$SELF_SUBNET"
     fi
-  done
-  [ "$found" -eq 1 ] || printf '  (none)\n'
+  fi
 }
 
 list_outbound() {
@@ -367,35 +294,39 @@ list_outbound() {
     printf '  (unreadable: %s)\n' "$SSH_GRANTS_DIR"
     return 0
   fi
-  local found=0 dir user host ssh_port port expiry now
+  local found=0 dir user host raw_host ssh_port port expiry now label
   now=$(date +%s)
   for dir in "$SSH_GRANTS_DIR"/*; do
     [ -f "$dir/meta" ] && [ -r "$dir/meta" ] || continue
     found=1
     user=$(awk -F= '$1=="user"{print $2}' "$dir/meta")
     host=$(awk -F= '$1=="host"{print $2}' "$dir/meta")
+    raw_host=$(awk -F= '$1=="raw_host"{print $2}' "$dir/meta")
     ssh_port=$(awk -F= '$1=="ssh_port"{print $2}' "$dir/meta")
     port=$(basename "$dir")
     expiry=$(awk -F= '$1=="expiry"{print $2}' "$dir/meta")
+    if [ -n "${raw_host:-}" ] && [ "$raw_host" != "$host" ]; then
+      label="$user@$raw_host ($host:$ssh_port)"
+    else
+      label="$user@$host:$ssh_port"
+    fi
     if [[ $expiry =~ ^[0-9]+$ ]] && [ "$now" -ge "$expiry" ]; then
       if is_root; then
-        printf '  %s@%s:%s via 10.100.0.1:%s: EXPIRED (removing)\n' \
-          "$user" "$host" "$ssh_port" "$port"
+        printf '  %s via 10.100.0.1:%s: EXPIRED (removing)\n' "$label" "$port"
         "$(resolve_diag_ssh)" expire "$port" >/dev/null
       else
-        printf '  %s@%s:%s via 10.100.0.1:%s: EXPIRED\n' \
-          "$user" "$host" "$ssh_port" "$port"
+        printf '  %s via 10.100.0.1:%s: EXPIRED\n' "$label" "$port"
       fi
     else
-      printf '  %s@%s:%s via 10.100.0.1:%s: valid until %s\n' \
-        "$user" "$host" "$ssh_port" "$port" "$(date -d "@$expiry" '+%Y-%m-%d %H:%M %Z')"
+      printf '  %s via 10.100.0.1:%s: valid until %s\n' \
+        "$label" "$port" "$(date -d "@$expiry" '+%Y-%m-%d %H:%M %Z')"
     fi
   done
   [ "$found" -eq 1 ] || printf '  (none)\n'
 }
 
 cmd_list() {
-  list_inbound
+  list_self
   printf '\n'
   list_outbound
 }
@@ -423,7 +354,7 @@ case $cmd in
     ;;
   expire)
     is_root || die "must run as root"
-    [ $# -eq 1 ] || die "usage: diag-grant expire <ipv4|self>"
+    [ $# -eq 1 ] || die "usage: diag-grant expire self"
     cmd_expire "$1"
     ;;
   *)

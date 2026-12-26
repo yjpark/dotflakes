@@ -1,24 +1,24 @@
 #!/usr/bin/env bash
 
 # Host-only backend / compatibility wrapper for outbound ephemeral SSH proxy
-# grants from agent containers to unmanaged hosts (e.g. a fresh VPS on a public
-# IP). Prefer the unified `diag-grant` entrypoint:
+# grants from agent containers to any SSH-reachable host (Tailscale mesh hosts
+# or unmanaged public-IP servers). Prefer the unified `diag-grant` entrypoint:
 #
-#   sudo diag-grant <user>@<ip>[:port] [duration]
+#   sudo diag-grant <user>@<host>[:port] [duration]
 #   diag-grant                                     (or: diag-grant list)
-#   sudo diag-grant revoke <user>@<ip>             (or: <proxy-port> / all)
+#   sudo diag-grant revoke <user>@<host>           (or: <host> / <proxy-port> / all)
 #
 # `diag-ssh` continues to work directly for muscle memory and existing systemd
-# expiry timers (`diag-ssh expire <port>`). See default.nix and bean flakes-huje.
+# expiry timers (`diag-ssh expire <port>`).
 #
-# Inside the container, the agent just runs: ssh <user>@<ip>
+# Inside the container, the agent just runs: ssh <host>   (or: diag <host>)
 #
 # Pieces per grant (state in /run/diag-ssh/<proxy_port>/, tmpfs):
 #   key / key.pub       ephemeral ed25519 keypair (private half pushed to yolo)
 #   env                 TARGET_IP / TARGET_PORT read by diag-ssh@<port>.service
 #   meta                grant metadata + expiry epoch (0644; read by list/revoke)
 #   known_hosts         pinned target host key, keyed by HostKeyAlias
-#   diag-ssh@<port>.socket + .service   10.100.0.1:<port> -> <ip>:22
+#   diag-ssh@<port>.socket + .service   10.100.0.1:<port> -> <ip>:<port>
 #   diag-ssh-expire-<port>.timer        fires 'diag-ssh expire <port>'
 
 set -euo pipefail
@@ -31,6 +31,7 @@ PORT_MIN=22220
 PORT_MAX=22229
 AGENT_CONTAINERS=(yolo)
 CONTAINER_USER_HOME=/home/yj
+MESH_DOMAIN="${DIAG_SSH_MESH_DOMAIN:-yjpark.headscale}"
 
 is_root() { [ "${DIAG_GRANT_TEST_EUID:-$EUID}" -eq 0 ]; }
 
@@ -44,10 +45,10 @@ Usage:
   diag-ssh                                  List active outbound SSH grants
   diag-ssh list                             List active outbound SSH grants
   sudo diag-ssh <user>@<host>[:port] [dur]  Grant outbound SSH proxy (default 1h)
-  sudo diag-ssh revoke <user>@<host>[:port] | <proxy-port>
+  sudo diag-ssh revoke <target> | <port>    Revoke by user@host, host, or proxy port
   diag-ssh -h | --help | help               Show this help
 
-Note: prefer the unified `diag-grant` command (handles both inbound and outbound grants).
+Note: prefer the unified `diag-grant` command (handles both self and outbound grants).
 EOF
 }
 
@@ -66,9 +67,10 @@ duration_seconds() {
   esac
 }
 
-# Parse <user>@<host>[:port] (user defaults to root). Prints: user host port.
+# Parse [user@]<host>[:port] (user defaults to root when omitted in standalone diag-ssh).
+# Prints: user raw_host ip port.
 parse_target() {
-  local spec=$1 user host port rest
+  local spec=$1 user host port rest raw_host
   case $spec in
     *@*) user=${spec%%@*}; rest=${spec#*@} ;;
     *)   user=root;        rest=$spec ;;
@@ -84,14 +86,44 @@ parse_target() {
   esac
   [ "$port" -ge 1 ] && [ "$port" -le 65535 ] || die "ssh port out of range in '$spec'"
   # Resolve hostnames once on the host so the proxy and known_hosts agree.
-  local ip
+  # Bare mesh short names (e.g. `pc`) fall back to `<host>.yjpark.headscale`.
+  local ip=""
+  raw_host=$host
   if [[ $host =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
     ip=$host
   else
     ip=$(getent ahostsv4 "$host" 2>/dev/null | awk 'NR==1 {print $1}') || true
+    if [ -z "${ip:-}" ] && [[ $host != *.* ]]; then
+      ip=$(getent ahostsv4 "$host.$MESH_DOMAIN" 2>/dev/null | awk 'NR==1 {print $1}') || true
+      if [ -n "${ip:-}" ]; then
+        raw_host="$host.$MESH_DOMAIN"
+      fi
+    fi
     [ -n "${ip:-}" ] || die "cannot resolve '$host' to an IPv4 address"
   fi
-  printf '%s %s %s\n' "$user" "$ip" "$port"
+  printf '%s %s %s %s\n' "$user" "$raw_host" "$ip" "$port"
+}
+
+# Build deduplicated SSH Host aliases for container config.d drop-ins.
+host_aliases() {
+  local raw_host=$1 ip=$2 port=$3
+  local -a items=()
+  local short=""
+  if [[ $raw_host == *".$MESH_DOMAIN" ]]; then
+    short="${raw_host%".$MESH_DOMAIN"}"
+  fi
+  local candidate existing dup
+  for candidate in "$short" "$raw_host" "$ip" "diag-$port"; do
+    [ -n "$candidate" ] || continue
+    dup=0
+    for existing in "${items[@]}"; do
+      if [ "$existing" = "$candidate" ]; then
+        dup=1; break
+      fi
+    done
+    [ "$dup" -eq 0 ] && items+=("$candidate")
+  done
+  printf '%s\n' "${items[*]}"
 }
 
 # Pick a free proxy port not used by another grant or bound on the host.
@@ -119,9 +151,9 @@ target_ssh() {
 }
 
 cmd_allow() {
-  [ $# -ge 1 ] || die "usage: diag-ssh allow <user>@<ip>[:port] [duration]"
-  local user host ssh_port secs port id dir expiry
-  read -r user host ssh_port <<< "$(parse_target "$1")"
+  [ $# -ge 1 ] || die "usage: diag-ssh allow <user>@<host>[:port] [duration]"
+  local user raw_host host ssh_port secs port id dir expiry aliases primary_alias
+  read -r user raw_host host ssh_port <<< "$(parse_target "$1")"
   secs=$(duration_seconds "${2:-1h}")
   port=$(pick_port) || die "no free proxy port in $PORT_MIN-$PORT_MAX"
   id="diag-$(date +%Y%m%d%H%M%S)-$RANDOM"
@@ -137,20 +169,20 @@ cmd_allow() {
   # the local $port would fail with "port: unbound variable" under set -u.
   trap "warn 'allow aborted/failed; cleaning up'; cmd_expire '$port' >/dev/null 2>&1 || true" EXIT
 
-  info "Generating ephemeral key for $user@$host:$ssh_port ..."
+  info "Generating ephemeral key for $user@$raw_host ($host:$ssh_port) ..."
   ssh-keygen -q -t ed25519 -N "" -C "diag-ssh:$id" -f "$dir/key"
   chmod 600 "$dir/key"
 
-  info "Pinning host key from $host:$ssh_port ..."
+  info "Pinning host key from $raw_host ($host:$ssh_port) ..."
   ssh-keyscan -T 5 -p "$ssh_port" "$host" > "$dir/scan" 2>/dev/null \
-    || die "could not reach $host:$ssh_port for host key scan"
-  [ -s "$dir/scan" ] || die "no host keys returned by $host:$ssh_port"
+    || die "could not reach $raw_host ($host:$ssh_port) for host key scan"
+  [ -s "$dir/scan" ] || die "no host keys returned by $raw_host ($host:$ssh_port)"
   while read -r _ type blob; do
     printf 'diag-ssh-%s %s %s\n' "$port" "$type" "$blob" >> "$dir/known_hosts"
   done < "$dir/scan"
   rm -f "$dir/scan"
 
-  info "Installing ephemeral public key on $user@$host (trying existing agent/keys first) ..."
+  info "Installing ephemeral public key on $user@$raw_host (trying existing agent/keys first) ..."
   if ssh -o BatchMode=yes -o ConnectTimeout=8 -o StrictHostKeyChecking=accept-new \
       -p "$ssh_port" "${user}@${host}" \
       'umask 077; mkdir -p ~/.ssh; touch ~/.ssh/authorized_keys; cat >> ~/.ssh/authorized_keys' \
@@ -165,6 +197,7 @@ cmd_allow() {
   {
     printf 'id=%s\n' "$id"
     printf 'user=%s\n' "$user"
+    printf 'raw_host=%s\n' "$raw_host"
     printf 'host=%s\n' "$host"
     printf 'ssh_port=%s\n' "$ssh_port"
     printf 'proxy_port=%s\n' "$port"
@@ -178,6 +211,9 @@ cmd_allow() {
     --unit="diag-ssh-expire-$port" --on-active="$secs" \
     /run/current-system/sw/bin/diag-ssh expire "$port"
 
+  aliases=$(host_aliases "$raw_host" "$host" "$port")
+  primary_alias=${aliases%% *}
+
   for c in "${AGENT_CONTAINERS[@]}"; do
     if incus list --format json 2>/dev/null | jq -e --arg n "$c" \
         '.[] | select(.name == $n) | select(.status == "Running")' >/dev/null 2>&1; then
@@ -188,7 +224,7 @@ cmd_allow() {
       incus file push --uid 1000 --gid 100 --mode 0600 \
         "$dir/known_hosts" "$c$CONTAINER_USER_HOME/.ssh/known_hosts.diag-$port"
       cat <<EOF | incus file push --uid 1000 --gid 100 --mode 0600 - "$c$CONTAINER_USER_HOME/.ssh/config.d/diag-$port.conf"
-Host $host diag-$port
+Host $aliases
   HostName 10.100.0.1
   Port $port
   User $user
@@ -204,26 +240,27 @@ EOF
   done
 
   trap - EXIT
-  info "Granted $user@$host:$ssh_port until $(date -d "@$expiry" '+%Y-%m-%d %H:%M %Z')"
-  info "Inside the container:  ssh $user@$host"
-  info "Revoke with:           sudo diag-grant revoke $user@$host"
+  info "Granted $user@$raw_host ($host:$ssh_port) until $(date -d "@$expiry" '+%Y-%m-%d %H:%M %Z')"
+  info "Inside the container:  ssh $primary_alias   (or: diag $primary_alias)"
+  info "Revoke with:           sudo diag-grant revoke $user@$raw_host"
 }
 
 cmd_expire() {
   local port=$1
   local dir="$GRANTS_ROOT/$port"
   [ -d "$dir" ] || return 0
-  local id user host ssh_port expiry
+  local id user host raw_host ssh_port
   id=$(awk -F= '$1=="id"{print $2}' "$dir/meta" 2>/dev/null || true)
   user=$(awk -F= '$1=="user"{print $2}' "$dir/meta" 2>/dev/null || true)
   host=$(awk -F= '$1=="host"{print $2}' "$dir/meta" 2>/dev/null || true)
+  raw_host=$(awk -F= '$1=="raw_host"{print $2}' "$dir/meta" 2>/dev/null || true)
   ssh_port=$(awk -F= '$1=="ssh_port"{print $2}' "$dir/meta" 2>/dev/null || true)
 
   if [ -n "${id:-}" ] && [ -n "${host:-}" ] && [ -f "$dir/key" ]; then
-    info "Removing ephemeral key from $user@$host:$ssh_port ..."
+    info "Removing ephemeral key from $user@${raw_host:-$host}:$ssh_port ..."
     target_ssh "$port" \
       "umask 077; if [ -f ~/.ssh/authorized_keys ]; then grep -v 'diag-ssh:$id' ~/.ssh/authorized_keys > ~/.ssh/authorized_keys.diag-tmp || true; cat ~/.ssh/authorized_keys.diag-tmp > ~/.ssh/authorized_keys; rm -f ~/.ssh/authorized_keys.diag-tmp; fi" \
-      >/dev/null 2>&1 || warn "could not reach $user@$host to remove key (it is inert without the private key)"
+      >/dev/null 2>&1 || warn "could not reach $user@${raw_host:-$host} to remove key (it is inert without the private key)"
   fi
 
   systemctl stop "diag-ssh@$port.socket" "diag-ssh@$port.service" >/dev/null 2>&1 || true
@@ -242,23 +279,60 @@ cmd_expire() {
   done
 
   rm -rf "$dir"
-  info "Revoked grant on proxy port $port ($user@$host:$ssh_port)"
+  info "Revoked grant on proxy port $port ($user@${raw_host:-$host}:$ssh_port)"
 }
 
 cmd_revoke() {
-  [ $# -ge 1 ] || die "usage: diag-ssh revoke <user>@<ip>[:port] | <proxy-port>"
-  local q=$1 rest user host ssh_port
+  [ $# -ge 1 ] || die "usage: diag-ssh revoke <user>@<host>[:port] | <host> | <proxy-port>"
+  local q=$1
   if [[ $q =~ ^[0-9]+$ ]] && [ -d "$GRANTS_ROOT/$q" ]; then
     cmd_expire "$q"; return 0
   fi
-  read -r user host ssh_port <<< "$(parse_target "$q")"
-  rest=$host
+
+  # Extract optional user@, host part, optional :port without requiring DNS
+  # resolution first so revoking offline/unresolvable hosts still works.
+  local q_user="" q_host q_port="" rest
+  case $q in
+    *@*) q_user=${q%%@*}; rest=${q#*@} ;;
+    *)   rest=$q ;;
+  esac
+  case $rest in
+    *:*) q_host=${rest%:*}; q_port=${rest##*:} ;;
+    *)   q_host=$rest ;;
+  esac
+
+  local resolved_ip=""
+  if [[ $q_host =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    resolved_ip=$q_host
+  else
+    resolved_ip=$(getent ahostsv4 "$q_host" 2>/dev/null | awk 'NR==1 {print $1}') || true
+    if [ -z "${resolved_ip:-}" ] && [[ $q_host != *.* ]]; then
+      resolved_ip=$(getent ahostsv4 "$q_host.$MESH_DOMAIN" 2>/dev/null | awk 'NR==1 {print $1}') || true
+    fi
+  fi
+
+  local dir u h rh p short_rh
   for dir in "$GRANTS_ROOT"/*; do
     [ -f "$dir/meta" ] || continue
-    local h p
+    u=$(awk -F= '$1=="user"{print $2}' "$dir/meta")
     h=$(awk -F= '$1=="host"{print $2}' "$dir/meta")
+    rh=$(awk -F= '$1=="raw_host"{print $2}' "$dir/meta")
     p=$(awk -F= '$1=="ssh_port"{print $2}' "$dir/meta")
-    if [ "$h" = "$rest" ] && [ "$p" = "$ssh_port" ]; then
+    short_rh=""
+    if [[ ${rh:-} == *".$MESH_DOMAIN" ]]; then
+      short_rh="${rh%".$MESH_DOMAIN"}"
+    fi
+    if [ -n "$q_user" ] && [ "$u" != "$q_user" ]; then
+      continue
+    fi
+    if [ -n "$q_port" ] && [ "$p" != "$q_port" ]; then
+      continue
+    fi
+    if [ "$h" = "$q_host" ] \
+       || [ "${rh:-}" = "$q_host" ] \
+       || [ "${rh:-}" = "$q_host.$MESH_DOMAIN" ] \
+       || { [ -n "$short_rh" ] && [ "$short_rh" = "$q_host" ]; } \
+       || { [ -n "${resolved_ip:-}" ] && [ "$h" = "$resolved_ip" ]; }; then
       cmd_expire "$(basename "$dir")"; return 0
     fi
   done
@@ -268,28 +342,32 @@ cmd_revoke() {
 cmd_list() {
   [ -d "$GRANTS_ROOT" ] || { info "no grants"; return 0; }
   [ -r "$GRANTS_ROOT" ] || die "cannot read $GRANTS_ROOT (try sudo diag-ssh list)"
-  local found=0 dir user host ssh_port port expiry now
+  local found=0 dir user host raw_host ssh_port port expiry now label
   now=$(date +%s)
   for dir in "$GRANTS_ROOT"/*; do
     [ -f "$dir/meta" ] && [ -r "$dir/meta" ] || continue
     found=1
     user=$(awk -F= '$1=="user"{print $2}' "$dir/meta")
     host=$(awk -F= '$1=="host"{print $2}' "$dir/meta")
+    raw_host=$(awk -F= '$1=="raw_host"{print $2}' "$dir/meta")
     ssh_port=$(awk -F= '$1=="ssh_port"{print $2}' "$dir/meta")
     port=$(basename "$dir")
     expiry=$(awk -F= '$1=="expiry"{print $2}' "$dir/meta")
+    if [ -n "${raw_host:-}" ] && [ "$raw_host" != "$host" ]; then
+      label="$user@$raw_host ($host:$ssh_port)"
+    else
+      label="$user@$host:$ssh_port"
+    fi
     if [[ $expiry =~ ^[0-9]+$ ]] && [ "$now" -ge "$expiry" ]; then
       if is_root; then
-        printf '  %s@%s:%s via 10.100.0.1:%s: EXPIRED (removing)\n' \
-          "$user" "$host" "$ssh_port" "$port"
+        printf '  %s via 10.100.0.1:%s: EXPIRED (removing)\n' "$label" "$port"
         cmd_expire "$port" >/dev/null
       else
-        printf '  %s@%s:%s via 10.100.0.1:%s: EXPIRED\n' \
-          "$user" "$host" "$ssh_port" "$port"
+        printf '  %s via 10.100.0.1:%s: EXPIRED\n' "$label" "$port"
       fi
     else
-      printf '  %s@%s:%s via 10.100.0.1:%s: valid until %s\n' \
-        "$user" "$host" "$ssh_port" "$port" "$(date -d "@$expiry" '+%Y-%m-%d %H:%M %Z')"
+      printf '  %s via 10.100.0.1:%s: valid until %s\n' \
+        "$label" "$port" "$(date -d "@$expiry" '+%Y-%m-%d %H:%M %Z')"
     fi
   done
   [ "$found" -eq 1 ] || info "no grants"

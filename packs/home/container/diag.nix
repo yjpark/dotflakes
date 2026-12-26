@@ -1,12 +1,10 @@
 { ... }:
-# `diag <host>` from an agent container: ssh to a mesh host as yjpark using the
-# shared diagnosis key that yolo-diag-key-push installs at ~/.ssh/yolo_diag.
-# Access is grant-gated on the target: it only works while YJ has run
-# `sudo diag-grant allow <this-host> ...` there (see mixins/nixos/services/
-# diag-grants, design bean flakes-uo8k). Status/runbook: kudo `host-diag`.
+# `diag <host>` from an agent container: ssh to a host granted by the parent
+# host's `sudo diag-grant <user>@<host> 1h` or `sudo diag-grant self 1h`
+# (see mixins/nixos/services/diag-grants). Status/runbook: kudo `host-diag`.
 {
   programs.fish.functions.diag = {
-    description = "ssh to a mesh host as yjpark with the grant-gated shared diagnosis key";
+    description = "ssh to a host with an active ephemeral diag-grant drop-in";
     body = ''
       if test (count $argv) -eq 0 -o "$argv[1]" = "list"
         set -l confs ~/.ssh/config.d/*.conf
@@ -28,19 +26,17 @@
         return 0
       end
       set -l target $argv[1]
-      # If target matches a grant in ~/.ssh/config.d/*.conf (e.g. edger, diag-22220, 100.127.0.5),
-      # let ssh use its per-grant key and HostKeyAlias directly.
       if grep -qE "^Host (.* )?$target( |\$)" ~/.ssh/config.d/*.conf 2>/dev/null
         ssh -F ~/.ssh/config -o ConnectTimeout=8 $argv
         return $status
       end
-      if not string match -q '*.*' -- $target
-        set target $target.yjpark.headscale
-      end
-      ssh -F ~/.ssh/config -i ~/.ssh/yolo_diag -o IdentitiesOnly=yes -o ConnectTimeout=8 -o StrictHostKeyChecking=accept-new yjpark@$target $argv[2..-1]
+      echo "No active diag grant for '$target' in ~/.ssh/config.d/" >&2
+      echo "On the container's host, run:" >&2
+      echo "  sudo diag-grant yjpark@$target 1h   (or: sudo diag-grant self 1h)" >&2
+      return 1
     '';
   };
   programs.fish.completions.diag = ''
-    complete -c diag -f -a "list hub edger a13 p2 mbp sora pc g1" -d "headscale mesh host or list"
+    complete -c diag -f -a "list self hub edger a13 p2 mbp sora pc g1" -d "granted host or list"
   '';
 }
