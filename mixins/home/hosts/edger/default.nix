@@ -17,7 +17,7 @@
       )
       nix {
         enabled true
-        flake_repo "flakes"
+        flake_repo "${config.home.homeDirectory}/.flakes"
         auto_update false
       }
       incus {

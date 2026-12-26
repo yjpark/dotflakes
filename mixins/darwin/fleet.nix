@@ -16,7 +16,7 @@ let
     nix {
       enabled true
       platform "darwin"
-      flake_repo "flakes"
+      flake_repo "/Users/yjpark/.flakes"
       auto_update false
     }
     job {

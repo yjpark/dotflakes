@@ -19,7 +19,7 @@
       )
       nix {
         enabled true
-        flake_repo "flakes"
+        flake_repo "/home/yjpark/.flakes"
         auto_update false
         require_external_confirm true
         rollback_timeout_secs 300
