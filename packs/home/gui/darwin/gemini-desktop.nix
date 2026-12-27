@@ -9,7 +9,13 @@
 # Spotlight) and place a thin LSUIElement launcher bundle at
 # $out/Applications/Gemini.app (copied to ~/Applications/Home Manager Apps by
 # copyApps) that starts the real bundle via `open --env ...` with ClashX Meta's
-# HTTP proxy (127.0.0.1:1102).
+# HTTP proxy (127.0.0.1:1102) for gRPC/env-aware transports.
+#
+# Native macOS networking (URLSession/CFNetwork) and Gemini's embedded C++
+# `argo` auth library (curl_api.cc) ignore HTTP_PROXY/HTTPS_PROXY env vars and
+# rely on the macOS System Proxy (ClashX Meta "Set as System Proxy") instead.
+# Furthermore, `argo` disables its macOS proxy resolver by default in PROD
+# builds unless `EnableProxyResolver: true` is set in sys_preferences.json.
 let
   version = "1.159.4.1815";
   proxy = "http://127.0.0.1:1102";
@@ -102,4 +108,10 @@ let
 in
 lib.mkIf (pkgs.stdenv.hostPlatform.system == "aarch64-darwin") {
   home.packages = [ geminiDesktop ];
+
+  home.file."Library/Application Support/com.google.GeminiMacOS/sys_preferences.json".text =
+    builtins.toJSON
+      {
+        EnableProxyResolver = true;
+      } + "\n";
 }
