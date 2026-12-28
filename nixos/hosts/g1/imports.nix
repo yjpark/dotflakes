@@ -12,6 +12,7 @@ in {
     (self + /mixins/nixos/zfs)
     (self + /mixins/nixos/settings/no-sleep.nix)
     (self + /mixins/nixos/services/ssh-reverse-hub.nix)
+    (self + /mixins/nixos/services/harmonia-client.nix)
     (self + /mixins/nixos/services/diag-grants)
   ];
 }

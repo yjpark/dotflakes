@@ -28,6 +28,16 @@ creation_rules:
       - age:
         - *edger_2022-09-01
         - *p2_host
+  - path_regex: nixos/hosts/a13/secrets/hub\.key
+    key_groups:
+      - age:
+        - *edger_2022-09-01
+        - *a13_host
+  - path_regex: nixos/hosts/g1/secrets/hub\.key
+    key_groups:
+      - age:
+        - *edger_2022-09-01
+        - *g1_host
   - path_regex: nixos/hosts/hub\.yjpark\.org/secrets/.+\.(yaml|json|md|txt|fish)$
     key_groups:
       - age:

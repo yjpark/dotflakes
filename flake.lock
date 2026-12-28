@@ -803,11 +803,11 @@
         "nixpkgs-dioxus074": "nixpkgs-dioxus074"
       },
       "locked": {
-        "lastModified": 1798271848,
-        "narHash": "sha256-uky/l1GTuiKeFCwqk4vHP3+NE46/L7dXeHKXpdL7BvA=",
+        "lastModified": 1798468870,
+        "narHash": "sha256-SOdE30yq1E2xbVRqeBWGvBaIslkw85nqbnUSynxOSSE=",
         "owner": "edger-dev",
         "repo": "kudo",
-        "rev": "42d7635cb7ee00e8400570a664d39fd4ba94239c",
+        "rev": "1e690f4742b00b3bb36406ef920d2c50e69b4f07",
         "type": "github"
       },
       "original": {

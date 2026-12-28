@@ -1,11 +1,12 @@
-# RFC-0008 fleet management on macOS (sora): a standalone `moco-node` launchd
-# user agent dialing the public hub over WSS, authenticated with the user's
-# existing `~/.config/kudo/hub.key` (its trust entry grants `node,session,consumer`).
+# RFC-0008 fleet management on macOS (sora, mbp): a standalone `moco-node`
+# launchd user agent dialing the public hub over WSS, authenticated with the
+# user's existing `~/.config/kudo/hub.key` (its trust entry grants
+# `node,session,consumer`).
 #
 # moco's `homeModules.moco-node` only ships a `systemd.user.services` unit, so
 # Darwin gets an explicit `launchd.user.agents.moco-node` instead. The agent
 # creates its `~/.local/state/moco-node/jobs` state dir before exec.
-{ config, flake, pkgs, ... }:
+{ config, flake, hostname, pkgs, ... }:
 let
   moco = flake.inputs.moco.packages.${pkgs.stdenv.hostPlatform.system}.moco;
   userHome = "/Users/yjpark";
@@ -41,7 +42,7 @@ in
         "mkdir -p ${userHome}/.local/state/moco-node/jobs && exec ${moco}/bin/moco-node"
       ];
       EnvironmentVariables = {
-        NODE_ID = "sora";
+        NODE_ID = hostname;
         HUB_ADDR = "wss://hub.yjpark.org";
         HUB_PRIVATE_KEY_FILE = "${userHome}/.config/kudo/hub.key";
         MOCO_STATUS_INTERVAL_SECS = "60";
