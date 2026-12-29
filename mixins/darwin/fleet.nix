@@ -8,7 +8,11 @@
 # creates its `~/.local/state/moco-node/jobs` state dir before exec.
 { config, flake, hostname, pkgs, ... }:
 let
-  moco = flake.inputs.moco.packages.${pkgs.stdenv.hostPlatform.system}.moco;
+  # moco's tmp_namespace test reads /proc/self/status, which macOS lacks, so its
+  # checkPhase fails on Darwin. Skip tests here until fixed upstream (edger-dev/moco).
+  moco = flake.inputs.moco.packages.${pkgs.stdenv.hostPlatform.system}.moco.overrideAttrs (_: {
+    doCheck = false;
+  });
   userHome = "/Users/yjpark";
   configPath = pkgs.writeText "moco-node.styx" ''
     repos (
