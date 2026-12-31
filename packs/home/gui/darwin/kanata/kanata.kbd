@@ -139,25 +139,27 @@
 ;; where you'd expect ctrl, and `lmet` where you'd expect alt.
 ;; ---------------------------------------------------------------------------
 (defvar
-  ;; "ctrl+alt" = Caps Lock + Command.
+  ;; "ctrl+alt" = Caps Lock + Command, with neither Shift nor Option (logical Cmd) held.
   ca (and (input real caps)
-          (or (input real lmet) (input real rmet)))
-  ;; "shift+ctrl+alt" = Shift + Caps Lock + Command, i.e. $ca plus Shift. This
-  ;; was shift+ctrl+cmd (…+ Option), which is a trap: `cmd` and `alt` name
+          (or (input real lmet) (input real rmet))
+          (not (or (input real lsft) (input real rsft)
+                   (input real lalt) (input real ralt))))
+  ;; "shift+ctrl+alt" = Shift + Caps Lock + Command, without Option (logical Cmd) held.
+  ;; This was shift+ctrl+cmd (…+ Option), which is a trap: `cmd` and `alt` name
   ;; different physical keys in the two chords, so you reach for Command out of
   ;; habit and the predicate is silently false. Sharing $ca's modifiers removes
-  ;; the choice. Overlapping is safe — only h and o sit behind this, and neither
-  ;; is a quick-switcher key, so $ca can never claim them.
+  ;; the choice.
   ;;
   ;; `input real` only sees keys listed in defsrc (config.adoc: "this will check
   ;; against the defsrc inputs") — process-unmapped-keys does NOT make a key
   ;; visible here. Both shifts are therefore in defsrc, mapped to themselves,
-  ;; purely so this predicate can observe them. Leaving them out is silent: the
+  ;; purely so these predicates can observe them. Leaving them out is silent: the
   ;; config still parses and `--check` still passes, the predicate is just never
   ;; true, so every binding behind it does nothing at all.
   sca (and (or (input real lsft) (input real rsft))
            (input real caps)
-           (or (input real lmet) (input real rmet)))
+           (or (input real lmet) (input real rmet))
+           (not (or (input real lalt) (input real ralt))))
 )
 
 ;; ---------------------------------------------------------------------------
@@ -225,7 +227,7 @@
   sw-scl (switch ($ca) @slack       break () ;   break)  ;; ;   (s)  Slack
   sw-r   (switch ($ca) @alacritty   break () r   break)  ;; r   (p)  Alacritty (personal)
 
-  ;; h shares a key: shift+ctrl+alt is dark mode, so $sca must be tested before $ca.
+  ;; h shares a key: shift+ctrl+alt is dark mode, ctrl+alt is Claude Desktop.
   sw-h   (switch ($sca) @darkmode break ($ca) @claude break () h break)   ;; h   (d)  Claude Desktop; dark mode on shift+ctrl+alt
   sw-o   (switch ($sca) @reload   break () o break)   ;; o   (r)  reload cfg [shift+ctrl+alt]
 )
@@ -281,7 +283,7 @@
 )
 
 (deflayer base
-  rctl    caps   caps   lmet   rmet   lalt   ralt
+  lctl    caps   caps   lmet   rmet   lalt   ralt
   lsft    rsft
   @sw-grv @sw-a  @sw-s  @sw-d  @sw-f  @sw-y  @sw-u  @sw-i  @sw-k  @sw-l  @sw-m  @sw-sl @sw-scl @sw-r @sw-h  @sw-o
   @fn1    @fn2   @fn3   @fn4   @fn5   @fn7   @fn8   @fn9   @fn10  @fn11  @fn12
@@ -291,23 +293,22 @@
 ;; ctrl+<number> -> cmd+<number>, and alt+tab -> cmd+tab.
 ;;
 ;; defoverrides matches on OUTPUT keys, i.e. the right-hand side of the swap
-;; above — so "ctrl" is `rctl` (produced by Caps Lock) and "alt" is `lalt`
-;; (produced by Command). Real `lctl` never reaches here: the physical Control
-;; key emits `caps`.
+;; above — so "ctrl" is `lctl` (produced by Caps Lock) and "alt" is `lalt`
+;; (produced by Command). Physical Control keys emit `caps`, never `lctl`/`rctl`.
 ;;
 ;; Matching is on the EXACT modifier set, so ctrl+shift+1, ctrl+alt+1 etc. are
 ;; left alone. 0 is deliberately not remapped (the BTT preset only covered 1-9).
 ;; ---------------------------------------------------------------------------
 (defoverrides
-  (rctl 1) (lmet 1)
-  (rctl 2) (lmet 2)
-  (rctl 3) (lmet 3)
-  (rctl 4) (lmet 4)
-  (rctl 5) (lmet 5)
-  (rctl 6) (lmet 6)
-  (rctl 7) (lmet 7)
-  (rctl 8) (lmet 8)
-  (rctl 9) (lmet 9)
+  (lctl 1) (lmet 1)
+  (lctl 2) (lmet 2)
+  (lctl 3) (lmet 3)
+  (lctl 4) (lmet 4)
+  (lctl 5) (lmet 5)
+  (lctl 6) (lmet 6)
+  (lctl 7) (lmet 7)
+  (lctl 8) (lmet 8)
+  (lctl 9) (lmet 9)
 
   (lalt tab) (lmet tab)
   (ralt tab) (lmet tab)
