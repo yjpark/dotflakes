@@ -1,0 +1,87 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/PowerShell/DSC/main/schemas/2023/08/config/document.json
+# Shared native Windows packages managed via `winget configure` (DSC v3).
+# Apply directly: winget configure -f windows/common.dsc.yaml
+$schema: https://raw.githubusercontent.com/PowerShell/DSC/main/schemas/2023/08/config/document.json
+
+metadata:
+  winget:
+    processor:
+      identifier: dscv3
+
+resources:
+  - type: Microsoft.WinGet/Package
+    name: GoogleChrome
+    properties:
+      id: Google.Chrome
+      source: winget
+      useLatest: true
+
+  - type: Microsoft.WinGet/Package
+    name: ClashVergeRev
+    properties:
+      id: ClashVergeRev.ClashVergeRev
+      source: winget
+      useLatest: true
+
+  - type: Microsoft.WinGet/Package
+    name: GoogleAntigravity
+    properties:
+      id: Google.Antigravity
+      source: winget
+      useLatest: true
+
+  - type: Microsoft.WinGet/Package
+    name: GoogleGemini
+    properties:
+      id: Google.GeminiDesktop
+      source: winget
+      useLatest: true
+
+  - type: Microsoft.WinGet/Package
+    name: Obsidian
+    properties:
+      id: Obsidian.Obsidian
+      source: winget
+      useLatest: true
+
+  - type: Microsoft.WinGet/Package
+    name: Bitwarden
+    properties:
+      id: Bitwarden.Bitwarden
+      source: winget
+      useLatest: true
+
+  - type: Microsoft.WinGet/Package
+    name: Zed
+    properties:
+      id: ZedIndustries.Zed
+      source: winget
+      useLatest: true
+
+  - type: Microsoft.WinGet/Package
+    name: WezTerm
+    properties:
+      id: wez.wezterm
+      source: winget
+      useLatest: true
+
+  - type: Microsoft.WinGet/Package
+    name: Git
+    properties:
+      id: Git.Git
+      source: winget
+      useLatest: true
+
+  - type: Microsoft.WinGet/Package
+    name: AutoHotkey
+    properties:
+      id: AutoHotkey.AutoHotkey
+      source: winget
+      useLatest: true
+
+  - type: Microsoft.WinGet/Package
+    name: Tailscale
+    properties:
+      id: Tailscale.Tailscale
+      source: winget
+      useLatest: true

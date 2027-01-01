@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/PowerShell/DSC/main/schemas/2023/08/config/document.json
+# kaze (風, "wind") — Lenovo ThinkPad X1 (Windows 11; bean flakes-ezzc).
+# Apply: winget configure -f windows/hosts/kaze.dsc.yaml
+$schema: https://raw.githubusercontent.com/PowerShell/DSC/main/schemas/2023/08/config/document.json
+
+metadata:
+  winget:
+    processor:
+      identifier: dscv3
+
+resources:
+  - type: Microsoft.DSC/Include
+    name: CommonPackages
+    properties:
+      configurationFile: ../common.dsc.yaml
