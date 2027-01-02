@@ -113,7 +113,7 @@ let
 
   bifrostConfig = {
     "$schema" = "https://www.getbifrost.ai/schema";
-    source_of_truth = "split";
+    source_of_truth = "config.json";
     encryption_key = config.sops.placeholder."bifrost/encryption_key";
     setup_token = config.sops.placeholder."bifrost/setup_token";
     client = {
