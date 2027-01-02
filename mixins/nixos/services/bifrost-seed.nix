@@ -102,11 +102,11 @@ let
 
   githubMcpGrants = [
     {
-      mcp_client_name = "github-edger";
+      mcp_client_name = "github_edger";
       tools_to_execute = [ "*" ];
     }
     {
-      mcp_client_name = "github-yjpark";
+      mcp_client_name = "github_yjpark";
       tools_to_execute = [ "*" ];
     }
   ];
@@ -279,7 +279,7 @@ let
           tools_to_execute = [ "*" ];
         }
         {
-          name = "github-edger";
+          name = "github_edger";
           description = "GitHub MCP (edger-dev repositories)";
           connection_type = "http";
           connection_string = "https://api.githubcopilot.com/mcp/";
@@ -290,7 +290,7 @@ let
           tools_to_execute = [ "*" ];
         }
         {
-          name = "github-yjpark";
+          name = "github_yjpark";
           description = "GitHub MCP (yjpark repositories)";
           connection_type = "http";
           connection_string = "https://api.githubcopilot.com/mcp/";
