@@ -32,16 +32,13 @@
       tl = "worktree list";
     };
     lfs.enable = true;
+    includes = [
+      { path = "~/.config/bifrost/git-relay.gitconfig"; }
+    ];
   };
   programs.delta = {
     enable = true;
     enableGitIntegration = true;
-  };
-  programs.gh = {
-    enable = true;
-    extensions = [
-      pkgs.gh-dash
-    ];
   };
   programs.lazygit = {
     enable = true;

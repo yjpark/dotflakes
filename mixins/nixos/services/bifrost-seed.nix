@@ -18,6 +18,99 @@ let
     key = key;
   };
 
+  gitEdgerRoutes = [
+    {
+      id = "11111111-1111-4111-8111-111111111101";
+      method = "GET";
+      path = "/*/info/refs";
+      stream = true;
+      billable = false;
+    }
+    {
+      id = "11111111-1111-4111-8111-111111111102";
+      method = "POST";
+      path = "/*/git-upload-pack";
+      stream = true;
+      billable = false;
+    }
+    {
+      id = "11111111-1111-4111-8111-111111111103";
+      method = "POST";
+      path = "/*/git-receive-pack";
+      stream = true;
+      billable = false;
+    }
+  ];
+
+  gitYjparkRoutes = [
+    {
+      id = "22222222-2222-4222-8222-222222222201";
+      method = "GET";
+      path = "/*/info/refs";
+      stream = true;
+      billable = false;
+    }
+    {
+      id = "22222222-2222-4222-8222-222222222202";
+      method = "POST";
+      path = "/*/git-upload-pack";
+      stream = true;
+      billable = false;
+    }
+    {
+      id = "22222222-2222-4222-8222-222222222203";
+      method = "POST";
+      path = "/*/git-receive-pack";
+      stream = true;
+      billable = false;
+    }
+  ];
+
+  gitRelayGrants = [
+    {
+      relay_name = "git-edger";
+      routes = map (r: r.id) gitEdgerRoutes;
+    }
+    {
+      relay_name = "git-yjpark";
+      routes = map (r: r.id) gitYjparkRoutes;
+    }
+  ];
+
+  bailianProviderConfigs = [
+    {
+      provider = "bailian";
+      weight = 1.0;
+      allowed_models = [
+        "qwen4-max"
+        "deepseek-v4-pro"
+        "deepseek-v4.1-flash"
+      ];
+      key_ids = [ "*" ];
+    }
+    {
+      provider = "bailian-anthropic";
+      weight = 1.0;
+      allowed_models = [
+        "qwen4-max"
+        "deepseek-v4-pro"
+        "deepseek-v4.1-flash"
+      ];
+      key_ids = [ "*" ];
+    }
+  ];
+
+  githubMcpGrants = [
+    {
+      mcp_client_name = "github-edger";
+      tools_to_execute = [ "*" ];
+    }
+    {
+      mcp_client_name = "github-yjpark";
+      tools_to_execute = [ "*" ];
+    }
+  ];
+
   bifrostConfig = {
     "$schema" = "https://www.getbifrost.ai/schema";
     source_of_truth = "split";
@@ -95,6 +188,32 @@ let
         };
       };
     };
+    relays = [
+      {
+        name = "git-edger";
+        description = "Git smart-HTTP relay for github.com/edger-dev";
+        base_url = "https://github.com/edger-dev";
+        auth = {
+          type = "basic";
+        };
+        credential = {
+          value = "x-access-token:${config.sops.placeholder."bifrost/github_pat_edger"}";
+        };
+        routes = gitEdgerRoutes;
+      }
+      {
+        name = "git-yjpark";
+        description = "Git smart-HTTP relay for github.com/yjpark";
+        base_url = "https://github.com/yjpark";
+        auth = {
+          type = "basic";
+        };
+        credential = {
+          value = "x-access-token:${config.sops.placeholder."bifrost/github_pat_yjpark"}";
+        };
+        routes = gitYjparkRoutes;
+      }
+    ];
     governance = {
       auth_config = {
         admin_username = config.sops.placeholder."bifrost/admin_username";
@@ -105,7 +224,7 @@ let
         {
           id = "hands";
           name = "hands";
-          description = "hands puppets";
+          description = "hands puppets and yolo GitHub/git access";
           value = config.sops.placeholder."bifrost/hands_virtual_key";
           is_active = true;
           mcp_configs = [
@@ -113,7 +232,8 @@ let
               mcp_client_name = "gmail";
               tools_to_execute = [ "*" ];
             }
-          ];
+          ] ++ githubMcpGrants;
+          relay_configs = gitRelayGrants;
         }
         {
           id = "llm";
@@ -121,28 +241,17 @@ let
           description = "LLM inference (Bailian Token Plan)";
           value = config.sops.placeholder."bifrost/llm_virtual_key";
           is_active = true;
-          provider_configs = [
-            {
-              provider = "bailian";
-              weight = 1.0;
-              allowed_models = [
-                "qwen4-max"
-                "deepseek-v4-pro"
-                "deepseek-v4.1-flash"
-              ];
-              key_ids = [ "*" ];
-            }
-            {
-              provider = "bailian-anthropic";
-              weight = 1.0;
-              allowed_models = [
-                "qwen4-max"
-                "deepseek-v4-pro"
-                "deepseek-v4.1-flash"
-              ];
-              key_ids = [ "*" ];
-            }
-          ];
+          provider_configs = bailianProviderConfigs;
+        }
+        {
+          id = "p2";
+          name = "p2";
+          description = "p2 host (LLM inference + GitHub MCP + git relays; no Gmail)";
+          value = config.sops.placeholder."bifrost/p2_virtual_key";
+          is_active = true;
+          provider_configs = bailianProviderConfigs;
+          mcp_configs = githubMcpGrants;
+          relay_configs = gitRelayGrants;
         }
       ];
     };
@@ -166,6 +275,28 @@ let
               "https://www.googleapis.com/auth/gmail.settings.basic"
             ];
             resource = "https://gmailmcp.googleapis.com/mcp/v1self";
+          };
+          tools_to_execute = [ "*" ];
+        }
+        {
+          name = "github-edger";
+          description = "GitHub MCP (edger-dev repositories)";
+          connection_type = "http";
+          connection_string = "https://api.githubcopilot.com/mcp/";
+          auth_type = "headers";
+          headers = {
+            Authorization = "Bearer ${config.sops.placeholder."bifrost/github_pat_edger"}";
+          };
+          tools_to_execute = [ "*" ];
+        }
+        {
+          name = "github-yjpark";
+          description = "GitHub MCP (yjpark repositories)";
+          connection_type = "http";
+          connection_string = "https://api.githubcopilot.com/mcp/";
+          auth_type = "headers";
+          headers = {
+            Authorization = "Bearer ${config.sops.placeholder."bifrost/github_pat_yjpark"}";
           };
           tools_to_execute = [ "*" ];
         }
@@ -382,10 +513,19 @@ in
   sops.secrets."bifrost/bailian_api_key" = secret "bailian_api_key";
   sops.secrets."bifrost/google_oauth_client_id" = secret "google_oauth_client_id";
   sops.secrets."bifrost/google_oauth_client_secret" = secret "google_oauth_client_secret";
+  sops.secrets."bifrost/github_pat_edger" = secret "github_pat_edger";
+  sops.secrets."bifrost/github_pat_yjpark" = secret "github_pat_yjpark";
+  sops.secrets."bifrost/p2_virtual_key" = secret "p2_virtual_key";
 
   sops.templates."bifrost-config.json".content = builtins.toJSON bifrostConfig;
   sops.templates."bifrost-vk.env".content = ''
     BIFROST_VK=${config.sops.placeholder."bifrost/hands_virtual_key"}
+  '';
+  sops.templates."bifrost-git-relay.gitconfig".content = ''
+    [http "http://10.100.0.4:8080/relay/"]
+      extraHeader = x-bf-vk: ${config.sops.placeholder."bifrost/hands_virtual_key"}
+    [http "https://bifrost.${host}.yjpark.org/relay/"]
+      extraHeader = x-bf-vk: ${config.sops.placeholder."bifrost/hands_virtual_key"}
   '';
   sops.templates."bifrost-llm-vk.env".content = ''
     BIFROST_LLM_VK=${config.sops.placeholder."bifrost/llm_virtual_key"}
@@ -407,6 +547,7 @@ in
       config.sops.templates."bifrost-vk.env".content
       config.sops.templates."bifrost-llm-vk.env".content
       config.sops.templates."bifrost-admin.env".content
+      config.sops.templates."bifrost-git-relay.gitconfig".content
     ];
     startLimitIntervalSec = 0;
     path = with pkgs; [ coreutils getent gnugrep diffutils curl ] ++ [ config.virtualisation.incus.package ];
@@ -422,6 +563,7 @@ in
       vk_env=${config.sops.templates."bifrost-vk.env".path}
       llm_vk_env=${config.sops.templates."bifrost-llm-vk.env".path}
       admin_env=${config.sops.templates."bifrost-admin.env".path}
+      git_relay_cfg=${config.sops.templates."bifrost-git-relay.gitconfig".path}
 
       # Host user copies (for local harnesses and bifrost-verify-mcp).
       if id yjpark >/dev/null 2>&1; then
@@ -431,12 +573,14 @@ in
           install -o yjpark -g users -m 0400 "$vk_env" "$host_home/.config/bifrost/vk.env"
           install -o yjpark -g users -m 0400 "$llm_vk_env" "$host_home/.config/bifrost/llm-vk.env"
           install -o yjpark -g users -m 0400 "$admin_env" "$host_home/.config/bifrost/admin.env"
+          install -o yjpark -g users -m 0400 "$git_relay_cfg" "$host_home/.config/bifrost/git-relay.gitconfig"
         fi
       fi
 
       # Push the virtual keys into yolo if that container is running.
       ${pushYoloVk}/bin/bifrost-push-yolo-vk "$vk_env" vk.env
       ${pushYoloVk}/bin/bifrost-push-yolo-vk "$llm_vk_env" llm-vk.env
+      ${pushYoloVk}/bin/bifrost-push-yolo-vk "$git_relay_cfg" git-relay.gitconfig
 
       if ! $incus info bifrost >/dev/null 2>&1; then
         echo "bifrost container not present; skipping config seed"
@@ -504,6 +648,7 @@ in
         config.sops.templates."bifrost-vk.env".path
         config.sops.templates."bifrost-llm-vk.env".path
         config.sops.templates."bifrost-admin.env".path
+        config.sops.templates."bifrost-git-relay.gitconfig".path
       ];
       Unit = "bifrost-seed.service";
     };
